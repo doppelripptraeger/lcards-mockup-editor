@@ -73,6 +73,7 @@ Each browser keeps its own sketch (browser storage). A sketch drawn on the PC do
 - Colours by theme role (`ui-primary` … `card-bottom`), previewed in the 21 HA-LCARS themes: pick one in the top bar or step through them with ◀ ▶, and **Compare** shows the sketch in all of them side by side.
 - Undo/redo, Ctrl+C / Ctrl+V / Ctrl+X, duplicate, layers.
 - A trace image (photo or screenshot) under the sketch.
+- The status bar shows whether the LCARS font Antonio is available: loaded from Google Fonts, installed on this device, or missing (a stand-in font is used). Inside Home Assistant, LCARdS itself provides Antonio on its dashboards.
 - **Export SVG**: the sketch as a picture in the current preview theme, without outlines and trace image. Copy the SVG text, or download it as a `.svg` file. Text uses the Antonio font where the viewer has it installed.
 - Load a plan back to keep drawing on it.
 

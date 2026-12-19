@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.3 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.4 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.3</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.4</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -112,6 +112,7 @@ footer b{color:var(--ink);font-weight:400}
 <footer>
   <span>Pointer <b id="pos">–</b></span>
   <span>Selection <b id="selinfo">–</b></span>
+  <span title="Whether the LCARS font Antonio is available in this browser">Font <b id="fontinfo">checking …</b></span>
   <span id="msg"></span>
 </footer>
 <div id="ghost"></div>
@@ -633,7 +634,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.3",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.4",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -653,7 +654,7 @@ function dialog(mode){
   dlgMode = mode; $("dlg").classList.add("on");
   $("dlgdl").hidden = mode!=="svg";
   if(mode==="svg"){
-    $("dlgt").textContent="Export SVG"; $("dlgp").textContent="The sketch as a picture in the current preview theme, without outlines and trace image. Copy it and save it as a .svg file, or download it where this page allows downloads. Text uses the Antonio font where it is installed.";
+    $("dlgt").textContent="Export SVG"; $("dlgp").textContent="The sketch as a picture in the current preview theme, without outlines and trace image. Copy it and save it as a .svg file, or download it where this page allows downloads. Text uses the Antonio font where it is installed." + fontSvgNote();
     $("dlgx").value=exportSvg(); $("dlgx").readOnly=true; $("dlgok").textContent="Copy SVG";
   } else if(mode==="exp"){
     $("dlgt").textContent="Layout plan"; $("dlgp").textContent="Copy it and paste it into your chat with the AI. It holds every size and role; the trace image is not included.";
@@ -706,7 +707,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.3, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.4, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
@@ -760,6 +761,28 @@ $("cmpno").onclick = () => $("cmpdlg").classList.remove("on");
 $("cmpgrid").addEventListener("click", ev => { const b = ev.target.closest("button"); if(!b) return; $("cmpdlg").classList.remove("on"); setTheme(b.dataset.t); });
 document.addEventListener("keydown", ev => { if(ev.key==="Escape" && $("cmpdlg").classList.contains("on")) $("cmpdlg").classList.remove("on"); });
 
+// ── Font check: is Antonio there, and from where? ──────────────────────────
+// Width test against two different fallbacks: if the text gets the same width with Antonio
+// in front of both, Antonio was used. A loaded FontFace named Antonio means it came from the web.
+const fontState = {ok:false, web:false};
+function checkFont(){
+  try{
+    const c = document.createElement("canvas").getContext("2d"), t = "LCARS 0123 WMHQ wiqlmw";
+    const w = f => { c.font = "600 40px " + f; return c.measureText(t).width; };
+    const local = w("'Antonio', monospace") !== w("monospace") && w("'Antonio', serif") !== w("serif")
+               && Math.abs(w("'Antonio', monospace") - w("'Antonio', serif")) < 0.5;
+    let web = false;
+    if(document.fonts) document.fonts.forEach(f => { if(/antonio/i.test(f.family) && f.status==="loaded") web = true; });
+    fontState.ok = local || web; fontState.web = web;
+    const el = $("fontinfo");
+    el.textContent = web ? "Antonio ✓ (loaded from Google Fonts)" : local ? "Antonio ✓ (installed on this device)" : "Antonio missing – Arial Narrow or a similar font stands in";
+    el.style.color = fontState.ok ? "" : "#ff9c63";
+  }catch(e){ $("fontinfo").textContent = "unknown"; }
+}
+const fontSvgNote = () => fontState.web
+  ? " Antonio is loaded from the web here; a viewer that opens the SVG file needs Antonio installed, or shows a stand-in font."
+  : fontState.ok ? " Antonio is installed on this device, so the SVG shows it here." : " Antonio is missing on this device; the SVG will show a stand-in font here.";
+
 // ── Start ──────────────────────────────────────────────────────────────────
 function start(data){
   data = migrate(data);
@@ -768,7 +791,11 @@ function start(data){
   hist=[JSON.stringify(S)]; hi=0;
   $("theme").value = S.theme;
   drawPalette(); drawAll();
-  if(document.fonts) document.fonts.ready.then(() => { draw(); drawPalette(); });
+  checkFont();
+  if(document.fonts){
+    document.fonts.ready.then(() => { draw(); drawPalette(); checkFont(); });
+    document.fonts.addEventListener?.("loadingdone", checkFont);
+  }
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
