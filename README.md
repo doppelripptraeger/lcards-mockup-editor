@@ -32,6 +32,19 @@ The size you sketch at must be the size of the view **on the device, in the app 
 
 The rulers at the top and left (100 px per section) are a cross-check on a photo: count the sections to the edge. If a ruler is cut off at the top or left, something covers that edge, usually the Home Assistant header.
 
+## One screen size, on purpose
+
+The editor draws for **one measured size**, the size of the view on the target device. That is deliberate: LCARS screens usually run on one fixed device (a wall tablet, a car radio, a TV), and LCARS looks right only when the geometry is exact. Whether an elbow is 100 or 104 px wide shows. A sketch at the real size is the only way to get that right.
+
+**Does a sketch adapt to other screens?** Not by itself. A view has two kinds of parts:
+
+- **Fixed parts**: elbows, side bars, buttons, dividers. They keep their size on every screen, or the screen stops looking like LCARS.
+- **Parts that may stretch**: content areas such as a table, a map, a chart or a long bar. In LCARdS that is the difference between fixed `px` tracks and `1fr`.
+
+The plan records the size of every part, not which ones may stretch. Say so in the element's **Note for the AI** (for example "may grow with the screen") or in the view's **Notes**, and the builder uses `1fr` there and fixed pixels everywhere else.
+
+For a different device, measure it with `measure_screen.yaml`, set the new size (or **Rotate** for portrait), and adjust the sketch. **Load plan** brings back an earlier sketch to start from.
+
 ## Installation
 
 The editor is a single file, `index.html`, with no build step and no libraries. Nothing has to be installed in Home Assistant for it to work, and LCARdS does not need to be installed on the machine you sketch on. The Antonio font loads from Google Fonts; offline it falls back to a narrow system font (the sizes in the plan stay the same).
