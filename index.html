@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.33 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.34 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -35,7 +35,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.33</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.34</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -183,7 +183,8 @@ const THEMES = {
 const ROLES = [
  ["ui-primary","ui-primary – what is active"],["ui-secondary","ui-secondary"],["ui-tertiary","ui-tertiary"],
  ["ui-quaternary","ui-quaternary"],["card-top","card-top"],["card-mid","card-mid"],
- ["card-button","card-button – command"],["card-bottom","card-bottom – unavailable"],["black","black"],["none","no colour"]];
+ ["card-button","card-button – command"],["card-bottom","card-bottom – unavailable"],["black","black"],["none","no colour"],
+ ["lcards-blue-light","light blue #93E1FF – fixed, same in every theme"]];
 const RI = {"ui-primary":0,"ui-secondary":1,"ui-tertiary":2,"ui-quaternary":3,"card-top":4,"card-mid":5,"card-button":6,"card-bottom":7};
 const ALIGN = [["left","left"],["center","center"],["right","right"]];
 const VALIGN = [["top","top"],["middle","middle"],["bottom","bottom"]];
@@ -199,7 +200,7 @@ const TYPES = {
  slider: {n:"Slider", d:{w:240,h:40,role:"ui-tertiary",track:"gauge",direction:"horizontal",value:60,count:12,gap:4,radius:0,end_role:"",unfilled:0.2,
    scale_min:0,scale_max:100,major:10,minor:5,show_labels:"yes",fill:"yes",pointer:"none",pointer_role:"ui-tertiary",ticks_role:"ui-secondary",cap_start:0,cap_end:0,cap_role:"ui-secondary",corner:0}},
  area:   {n:"Area",   d:{w:240,h:160,role:"ui-quaternary",label:"MAP / CHART",size:20}},
- blocks: {n:"Blocks", d:{w:100,h:24,role:"ui-secondary",count:3,gap:8,direction:"horizontal",corner:0,anim:"flicker",min_opacity:0.3,duration:1000}}
+ blocks: {n:"Blocks", d:{w:100,h:24,role:"lcards-blue-light",count:3,gap:8,direction:"horizontal",corner:0,anim:"flicker",min_opacity:0.3,duration:1000}}
 };
 // Palette: the eight elements, then the four corners as segmented LCARdS elbows
 const PAL1 = [...["text","value","table","area"].map(t => ({t, n:TYPES[t].n})),
@@ -409,7 +410,8 @@ function restore(t){ S = JSON.parse(t); if(sel && !S.elements.find(e=>e.id===sel
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const col = r => r==="black" ? "#000" : r==="none" ? "none" : (THEMES[S.theme][RI[r]] || "#888");
+const FIXED = {"lcards-blue-light":"#93E1FF"};  // --lcards-blue-light, LCARdS palette, not theme-dependent
+const col = r => r==="black" ? "#000" : r==="none" ? "none" : FIXED[r] || (THEMES[S.theme][RI[r]] || "#888");
 function onText(hex, mode){
   if(mode==="dark") return "#000"; if(mode==="light") return "#fff";
   if(!hex || hex[0]!=="#") return "#fff";
@@ -499,7 +501,7 @@ function barSvg(e, c){
   const strip = barStrip(e), it = strip ? Math.max(1,Math.min(+e.inner_th||0, T-2)) : 0, ig = strip ? Math.max(0,+e.inner_gap||0) : 0;
   const atStart = strip && (e.inner_side==="top"||e.inner_side==="left");
   const mt = Math.max(1, T-it-ig), mv = atStart ? it+ig : 0, sv = atStart ? 0 : T-it;
-  const roles = String(e.seg_roles||"").trim().split(/\s+/).filter(r => r in RI || r==="black");
+  const roles = String(e.seg_roles||"").trim().split(/\s+/).filter(r => r in RI || r in FIXED || r==="black");
   const sc = i => roles.length ? col(roles[i%roles.length]) : c;
   const en = e.ends||"square", par = en==="parallelogram";
   const sOf = en==="round"||en==="round-start" ? "round" : en==="slant-start" ? "slant" : "square";
@@ -1350,7 +1352,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.33",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.34",
     view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1359,6 +1361,7 @@ function plan(){
    "# Element order = drawing order (back to front).",
    "# blocks = count small decorative lcards-buttons in a row/column (gap, corner), animation preset anim (flicker|blink|none)",
    "#   with min_opacity and duration (ms); flicker: give each block its own seed.",
+   "# role lcards-blue-light = fixed colour var(--lcards-blue-light) (#93E1FF), the same in every theme.",
    "# A \\n in a label is a line break.",
    "# {version} inside a label = the view's version (field version); build it as text that shows that version.",
    "# role = theme role (--lcars-ui-* / --lcars-card-*-color); text on a surface uses its -text partner variable.",
@@ -1481,7 +1484,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.33, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.34, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
