@@ -97,6 +97,8 @@ Each browser keeps its own sketch (browser storage). A sketch drawn on the PC do
 - A **background / trace image** (photo or screenshot) under the sketch, to draw over it: choose a file, paste an image with Ctrl+V, or drop an image file on the canvas. It keeps its original size and is only scaled down when larger than the canvas. Click it (on the canvas or as "Background image" in Layers) like any element: drag to move, corners to resize (shape kept, Shift = free), arrow keys, X/Y/width/height, opacity, Original size / Fit / Stretch. **Lock** lets clicks go through it while you draw.
 - The status bar shows whether the LCARS font Antonio is available: loaded from Google Fonts, installed on this device, or missing (a stand-in font is used). Inside Home Assistant, LCARdS itself provides Antonio on its dashboards.
 - **Export SVG**: the sketch as a picture in the current preview theme, without outlines and trace image. Copy the SVG text, or download it as a `.svg` file. Text uses the Antonio font where the viewer has it installed.
+- **Versions and file names**: give the view a version under **View** (**+0.1** raises it). **Save plan** saves `<view name>_v<version>_plan.txt`, the SVG download `<view name>_v<version>.svg`; without a version the editor asks for one first. **Load plan** also opens a saved plan file.
+- **Version label**: the **Version** tile under **Elements** shows the view's version on the canvas. `{version}` works in any label (text, button, elbow), and the plan keeps the placeholder so the built view can show it too.
 - Load a plan back to keep drawing on it.
 
 The sketch is kept only in the browser that drew it. The copied plan is what lasts.
@@ -111,6 +113,7 @@ Plans from editor v2.0 that use `corner` (tl/tr/bl/br) for elbows still load.
  "format": "lcards-mockup",
  "format_version": 2,
  "view": "Example",
+ "version": "1.0",
  "width": 1143,
  "height": 626,
  "preview_theme": "LCARS TNG",

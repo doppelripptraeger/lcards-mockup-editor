@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.24 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.26 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.24</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.26</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -47,6 +47,7 @@ header select{width:auto}
   <button class="g" id="load">Load plan</button>
   <button class="g" id="neu">New</button>
   <button class="g" id="svgexp">Export SVG</button>
+  <button class="g" id="savep" title="Save the plan as a file named after the view and its version">Save plan</button>
   <button id="exp">Copy plan</button>
 </header>
 
@@ -142,8 +143,10 @@ footer b{color:var(--ink);font-weight:400}
 </div></div>
 <div id="dlg" role="dialog" aria-modal="true"><div>
   <h2 id="dlgt"></h2><p id="dlgp"></p>
+  <input id="dlgin" type="text" hidden style="font-size:22px;margin:6px 0 10px">
   <textarea id="dlgx" spellcheck="false"></textarea>
-  <div class="row"><button id="dlgok"></button><button class="b" id="dlgdl" hidden>Download .svg</button><button class="g" id="dlgno">Close</button></div>
+  <input type="file" id="dlgfile" accept=".txt,.json,text/plain,application/json" hidden>
+  <div class="row"><button id="dlgok"></button><button class="b" id="dlgdl" hidden>Download .svg</button><button class="g" id="dlgopen" hidden>Open file …</button><button class="g" id="dlgno">Close</button></div>
 </div></div>
 
 <script>
@@ -194,7 +197,8 @@ const TYPES = {
  area:   {n:"Area",   d:{w:240,h:160,role:"ui-quaternary",label:"MAP / CHART",size:20}}
 };
 // Palette: the eight elements, then the four corners as segmented LCARdS elbows
-const PAL1 = ["text","value","table","area"].map(t => ({t, n:TYPES[t].n}));
+const PAL1 = [...["text","value","table","area"].map(t => ({t, n:TYPES[t].n})),
+  {t:"text", n:"Version", o:{label:"V{version}", w:110, h:24, size:16, align:"right", role:"ui-secondary"}}];
 // Bars: horizontal, vertical, Picard column (stacked segments), bar with a strip, slanted ends
 const PAL3 = [
   {t:"bar", n:"Bar"},
@@ -268,7 +272,7 @@ const FIELDS = {
    ["icon","MDI icon name (e.g. mdi:lightbulb)","txt",null,e=>!!e.icon&&!ICONS.some(i=>i[0]===e.icon)],
    ["icon_size","Icon size (px, 0 = auto)","num",null,e=>!!e.icon],
    ["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
- text:[["label","Text","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
+ text:[["label","Text ({version} = view version)","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  value:[["label","Sample value","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  table:[["rows","Content (lines, cells separated by |)","area"],["columns","Column widths (px or *)","txt"],["size","Font size","num"]],
  slider:[["track","Look (style.track.type)","sel",[["gauge","gauge (fill bar)"],["pills","pills (level segments)"]]],["direction","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],["value","Sample position %","num"],
@@ -379,7 +383,9 @@ function onText(hex, mode){
   const n = parseInt(hex.slice(1,7),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255;
   return (0.299*r+0.587*g+0.114*b) > 140 ? "#000" : "#fff";
 }
-const up = s => String(s ?? "").toUpperCase();
+// {version} in any label shows the view's version (the plan keeps the placeholder)
+const withVer = s => String(s ?? "").replace(/\{version\}/gi, () => (typeof S!=="undefined" && S.version) ? String(S.version).replace(/^v/i,"") : "?");
+const up = s => withVer(s).toUpperCase();
 // Mix two #rrggbb colours (t = 0..1); anything else returns the first
 function mix(a, b, t){
   if(!/^#[0-9a-f]{6}/i.test(a) || !/^#[0-9a-f]{6}/i.test(b) || a===b) return a;
@@ -730,6 +736,7 @@ function drawProps(){
   if(!e){
     P.innerHTML = `<h3>View</h3><div class="f">`+
       field(["view","View name","txt"],S.view)+
+      `<div class="w"><label for="p_version">Version (goes into the file names and the plan)</label><div style="display:flex;gap:6px"><input id="p_version" data-k="version" data-t="txt" type="text" placeholder="e.g. 1.0" value="${esc(S.version||"")}"><button class="g" id="verup" style="flex:none" title="Raise the version by 0.1">+0.1</button></div></div>`+
       field(["width","Width (CSS px)","num"],S.width)+field(["height","Height (CSS px)","num"],S.height)+
       field(["notes","Notes for the AI","area"],S.notes)+`</div>
       <div class="row"><button class="g" id="rot">Rotate (W ↔ H)</button></div>
@@ -1030,6 +1037,7 @@ $("props").addEventListener("click", ev => {
   const rp = ev.target.closest(".rp"); if(rp){ rpFor===rp ? closePicker() : openPicker(rp); return; }
   const id = ev.target.id, e = cur(), L = S.elements;
   if(id==="rot"){ [S.width,S.height]=[S.height,S.width]; drawAll(); commit(); }
+  if(id==="verup"){ S.version = bumpVersion(S.version); draw(); drawProps(); commit(); note("Version " + S.version + "."); }
   if(id==="measok") applyMeasurement($("measure").value);
   if(id==="bgdel"){ bg=null; bgSel=false; saveBg(); drawAll(); }
   if(id==="bgfit" || id==="bgstretch" || id==="bgorig"){ placeBg(id.slice(2)); saveBg(); drawAll(); }
@@ -1239,13 +1247,14 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.24",
-    view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.26",
+    view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
    "# LCARdS Mockup Editor – layout plan",
    "# Sizes in CSS px, origin at the top left of the view (Home Assistant header not included).",
    "# Element order = drawing order (back to front).",
+   "# {version} inside a label = the view's version (field version); build it as text that shows that version.",
    "# role = theme role (--lcars-ui-* / --lcars-card-*-color); text on a surface uses its -text partner variable.",
    "# elbow = custom:lcards-elbow: elbow_type = elbow.type, style simple|segmented; bw/bh/ro/ri = bar_width, bar_height,",
    "#   outer_curve, inner_curve (segmented: of the outer segment); gap, inner_bw, inner_bh, inner_role = segments.gap and inner_segment.",
@@ -1267,7 +1276,13 @@ function plan(){
 let dlgMode = null;
 function dialog(mode){
   dlgMode = mode; $("dlg").classList.add("on");
-  $("dlgdl").hidden = mode!=="svg";
+  $("dlgdl").hidden = mode!=="svg"; $("dlgopen").hidden = mode!=="imp";
+  $("dlgin").hidden = mode!=="ver"; $("dlgx").hidden = mode==="ver";
+  if(mode==="ver"){
+    $("dlgt").textContent="Version"; $("dlgp").textContent="Give this view a version before saving, for example 1.0. It goes into the file name and into the plan; “+0.1” under View raises it later.";
+    $("dlgin").value="1.0"; $("dlgok").textContent="Save";
+    setTimeout(()=>{ $("dlgin").focus(); $("dlgin").select(); },0); return;
+  }
   if(mode==="svg"){
     $("dlgt").textContent="Export SVG"; $("dlgp").textContent="The sketch as a picture in the current preview theme, without outlines and trace image. Copy it and save it as a .svg file, or download it where this page allows downloads. Text uses the Antonio font where it is installed." + fontSvgNote();
     $("dlgx").value=exportSvg(); $("dlgx").readOnly=true; $("dlgok").textContent="Copy SVG";
@@ -1275,15 +1290,25 @@ function dialog(mode){
     $("dlgt").textContent="Layout plan"; $("dlgp").textContent="Copy it and paste it into your chat with the AI. It holds every size and role; the trace image is not included.";
     $("dlgx").value=plan(); $("dlgx").readOnly=true; $("dlgok").textContent="Copy to clipboard";
   } else {
-    $("dlgt").textContent="Load plan"; $("dlgp").textContent="Paste a layout plan here (also one the AI sent you). It replaces the current sketch; Undo brings it back.";
+    $("dlgt").textContent="Load plan"; $("dlgp").textContent="Paste a layout plan here (also one the AI sent you), or open a saved plan file. It replaces the current sketch; Undo brings it back.";
     $("dlgx").value=""; $("dlgx").readOnly=false; $("dlgok").textContent="Load";
   }
   setTimeout(()=>$("dlgx").focus(),0);
 }
 $("exp").onclick = () => dialog("exp");
 $("load").onclick = () => dialog("imp");
-$("dlgno").onclick = () => $("dlg").classList.remove("on");
+$("dlgno").onclick = () => { $("dlg").classList.remove("on"); afterVersion = null; };
+$("dlgin").addEventListener("keydown", ev => { if(ev.key==="Enter") $("dlgok").click(); });
+$("dlgopen").onclick = () => $("dlgfile").click();
+$("dlgfile").onchange = ev => { const f = ev.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = () => { $("dlgx").value = r.result; $("dlgok").click(); }; r.readAsText(f); ev.target.value = ""; };
 $("dlgok").onclick = async () => {
+  if(dlgMode==="ver"){
+    const v = $("dlgin").value.trim().replace(/^v/i,"");
+    if(!v){ $("dlgp").textContent = "Please enter a version, for example 1.0."; return; }
+    S.version = v; commit(); $("dlg").classList.remove("on"); draw(); drawProps();
+    const f = afterVersion; afterVersion = null; if(f) f();
+    return;
+  }
   if(dlgMode==="exp" || dlgMode==="svg"){
     try{ await navigator.clipboard.writeText($("dlgx").value); $("dlgp").textContent = dlgMode==="svg" ? "Copied. Paste it into a text editor and save it as " + fileName() + "." : "Copied. Now paste it into the chat."; }
     catch(e){ $("dlgx").select(); $("dlgp").textContent="Copying was blocked – the text is selected, press Ctrl+C."; }
@@ -1294,7 +1319,7 @@ $("dlgok").onclick = async () => {
     const o = migrate(JSON.parse(t));
     if(!Array.isArray(o.elements)) throw new Error("no “elements” field");
     o.elements.forEach(e => e.id = 0);
-    S = fix({view:o.view||"View", width:o.width, height:o.height, theme:o.theme, notes:o.notes||"", elements:o.elements});
+    S = fix({view:o.view||"View", version:o.version||"", width:o.width, height:o.height, theme:o.theme, notes:o.notes||"", elements:o.elements});
     S.elements.forEach(e=>e.id=nid++);
     sel=null; $("theme").value = S.theme; drawPalette(); drawAll(); commit(); $("dlg").classList.remove("on"); note("Plan loaded.");
   } catch(e){ $("dlgp").textContent = "Could not read that: " + e.message; }
@@ -1304,7 +1329,7 @@ $("dlgok").onclick = async () => {
 let neuT = 0;
 $("neu").onclick = () => {
   if(Date.now()-neuT > 3000){ neuT=Date.now(); $("neu").textContent="Really clear?"; setTimeout(()=>$("neu").textContent="New",3000); return; }
-  S = {view:"New view", width:S.width, height:S.height, theme:S.theme, notes:"", elements:[]};
+  S = {view:"New view", version:"", width:S.width, height:S.height, theme:S.theme, notes:"", elements:[]};
   sel=null; $("neu").textContent="New"; neuT=0; drawAll(); commit();
 };
 $("bgbtn").onclick = () => $("bgfile").click();
@@ -1347,7 +1372,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.24, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.26, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
@@ -1357,24 +1382,45 @@ ${body}
 `;
   } finally { exporting = false; }
 }
-const fileName = () => (String(S.view||"sketch").replace(/[^A-Za-z0-9 _.-]+/g,"").trim().replace(/\s+/g,"_") || "sketch") + ".svg";
+// File names from the view name and its version, e.g. BJ40_Main_v1.0.svg / BJ40_Main_v1.0_plan.txt
+const baseName = () => (String(S.view||"sketch").replace(/[^A-Za-z0-9 _.-]+/g,"").trim().replace(/\s+/g,"_") || "sketch")
+  + (S.version ? "_v" + String(S.version).replace(/^v/i,"").replace(/[^A-Za-z0-9._-]+/g,"") : "");
+const fileName = () => baseName() + ".svg";
+const planName = () => baseName() + "_plan.txt";
+function bumpVersion(v){
+  const m = String(v||"").match(/^(\D*)(\d+)(?:\.(\d+))?(.*)$/);
+  if(!m) return "1.0";
+  return m[1] + (m[3]!==undefined ? m[2] + "." + (+m[3]+1) : m[2] + ".1") + m[4];
+}
+// Save a text file: through the Claude viewer's downloads capability, else a plain download link
+async function saveFile(name, data, mime){
+  if(dlCap){
+    try{ await dlCap.save({filename:name, data}); return "Saved as " + name + "."; }
+    catch(e){ return e?.code==="declined" ? "Saving cancelled." : e?.code==="rate_limited" ? "A save prompt is already open – try again in a moment." : "Saving is not available here – copy the text instead."; }
+  }
+  try{
+    const u = URL.createObjectURL(new Blob([data], {type:mime}));
+    const a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 2000);
+    return "Download started as " + name + ". If nothing arrives, this page blocks downloads: copy the text instead.";
+  } catch(e){ return "Downloads are blocked here – copy the text instead."; }
+}
+// Ask for a version (once) before a file is saved
+let afterVersion = null;
+function withVersion(then){
+  if(S.version){ then(); return; }
+  afterVersion = then; dialog("ver");
+}
+function savePlanFile(){ withVersion(async () => { const m = await saveFile(planName(), plan(), "text/plain"); note(m); }); }
+$("savep").onclick = savePlanFile;
 $("svgexp").onclick = () => dialog("svg");
 // Inside the Claude artifact viewer downloads go through its "downloads" capability; elsewhere a plain link
 let dlCap = null;
 try{ window.claude?.use?.("downloads").then(d => { dlCap = d; }).catch(() => {}); }catch(e){}
-$("dlgdl").onclick = async () => {
-  if(dlCap){
-    try{ await dlCap.save({filename:fileName(), data:$("dlgx").value}); $("dlgp").textContent = "Saved as " + fileName() + "."; }
-    catch(e){ $("dlgp").textContent = e?.code==="declined" ? "Download cancelled." : e?.code==="rate_limited" ? "A save prompt is already open – try again in a moment." : "Download is not available here – use Copy SVG instead."; }
-    return;
-  }
-  try{
-    const u = URL.createObjectURL(new Blob([$("dlgx").value], {type:"image/svg+xml"}));
-    const a = document.createElement("a"); a.href = u; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 2000);
-    $("dlgp").textContent = "Download started as " + fileName() + ". If nothing arrives, this page blocks downloads: use Copy instead.";
-  } catch(e){ $("dlgp").textContent = "Download is blocked here – use Copy SVG and save the text as a .svg file."; }
-};
+$("dlgdl").onclick = () => withVersion(async () => {
+  if(dlgMode!=="svg") dialog("svg");
+  $("dlgp").textContent = await saveFile(fileName(), exportSvg(), "image/svg+xml");
+});
 
 // ── Theme switcher and comparison ──────────────────────────────────────────
 const TN = Object.keys(THEMES);
