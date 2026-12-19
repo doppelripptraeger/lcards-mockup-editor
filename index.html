@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.2 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.3 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -14,7 +14,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 Antonio,"Arial Narrow",sans-serif;height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--acc);color:#000;border:0;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;text-transform:uppercase;letter-spacing:.02em}
-button.g{background:#2b3040;color:var(--ink)}
+button.g{background:#2b3040;color:var(--ink)}button.b{background:#c9a0dc}button[hidden]{display:none}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 input,select,textarea{background:#000;border:1px solid var(--line);border-radius:6px;padding:5px 7px;font-size:16px;width:100%}
 label{display:block;font-size:13px;color:var(--mut);text-transform:uppercase}
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.2</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.3</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -46,6 +46,7 @@ header select{width:auto}
   <input type="file" id="bgfile" accept="image/*" hidden>
   <button class="g" id="load">Load plan</button>
   <button class="g" id="neu">New</button>
+  <button class="g" id="svgexp">Export SVG</button>
   <button id="exp">Copy plan</button>
 </header>
 
@@ -122,7 +123,7 @@ footer b{color:var(--ink);font-weight:400}
 <div id="dlg" role="dialog" aria-modal="true"><div>
   <h2 id="dlgt"></h2><p id="dlgp"></p>
   <textarea id="dlgx" spellcheck="false"></textarea>
-  <div class="row"><button id="dlgok"></button><button class="g" id="dlgno">Close</button></div>
+  <div class="row"><button id="dlgok"></button><button class="b" id="dlgdl" hidden>Download .svg</button><button class="g" id="dlgno">Close</button></div>
 </div></div>
 
 <script>
@@ -317,7 +318,7 @@ function elbowCard(e, c){
   return s;
 }
 function shape(e){
-  const {x,y,w,h} = e, c = col(e.role), O = $("outl").checked;
+  const {x,y,w,h} = e, c = col(e.role), O = $("outl").checked && !exporting;
   const ol = O ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#ffffff22" stroke-dasharray="3 3"/>` : "";
   switch(e.type){
   case "elbow":{
@@ -354,7 +355,7 @@ function shape(e){
   return "";
 }
 
-let guides = [];
+let guides = [], exporting = false;
 function draw(){
   const W=S.width, H=S.height;
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
@@ -632,7 +633,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.2",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.3",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -650,7 +651,11 @@ function plan(){
 let dlgMode = null;
 function dialog(mode){
   dlgMode = mode; $("dlg").classList.add("on");
-  if(mode==="exp"){
+  $("dlgdl").hidden = mode!=="svg";
+  if(mode==="svg"){
+    $("dlgt").textContent="Export SVG"; $("dlgp").textContent="The sketch as a picture in the current preview theme, without outlines and trace image. Copy it and save it as a .svg file, or download it where this page allows downloads. Text uses the Antonio font where it is installed.";
+    $("dlgx").value=exportSvg(); $("dlgx").readOnly=true; $("dlgok").textContent="Copy SVG";
+  } else if(mode==="exp"){
     $("dlgt").textContent="Layout plan"; $("dlgp").textContent="Copy it and paste it into your chat with the AI. It holds every size and role; the trace image is not included.";
     $("dlgx").value=plan(); $("dlgx").readOnly=true; $("dlgok").textContent="Copy to clipboard";
   } else {
@@ -663,8 +668,8 @@ $("exp").onclick = () => dialog("exp");
 $("load").onclick = () => dialog("imp");
 $("dlgno").onclick = () => $("dlg").classList.remove("on");
 $("dlgok").onclick = async () => {
-  if(dlgMode==="exp"){
-    try{ await navigator.clipboard.writeText($("dlgx").value); $("dlgp").textContent="Copied. Now paste it into the chat."; }
+  if(dlgMode==="exp" || dlgMode==="svg"){
+    try{ await navigator.clipboard.writeText($("dlgx").value); $("dlgp").textContent = dlgMode==="svg" ? "Copied. Paste it into a text editor and save it as " + fileName() + "." : "Copied. Now paste it into the chat."; }
     catch(e){ $("dlgx").select(); $("dlgp").textContent="Copying was blocked – the text is selected, press Ctrl+C."; }
     return;
   }
@@ -694,6 +699,33 @@ $("bgfile").onchange = ev => {
 };
 function saveBg(){ try{ bg ? localStorage.setItem(KEY+"-bg", JSON.stringify(bg)) : localStorage.removeItem(KEY+"-bg"); }catch(e){ note("The trace image is too large to keep – it stays until you reload."); } }
 function note(t){ $("msg").textContent=t; clearTimeout(note.t); note.t=setTimeout(()=>$("msg").textContent="",5000); }
+
+// ── SVG export: the sketch as a standalone picture (no outlines, handles or trace image) ─
+function exportSvg(){
+  exporting = true;
+  try{
+    const body = S.elements.map(shape).join("\n");
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.3, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
+<title>${esc(S.view)}</title>
+<style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
+<rect width="${S.width}" height="${S.height}" fill="#000"/>
+${body}
+</svg>
+`;
+  } finally { exporting = false; }
+}
+const fileName = () => (String(S.view||"sketch").replace(/[^A-Za-z0-9 _.-]+/g,"").trim().replace(/\s+/g,"_") || "sketch") + ".svg";
+$("svgexp").onclick = () => dialog("svg");
+$("dlgdl").onclick = () => {
+  try{
+    const u = URL.createObjectURL(new Blob([$("dlgx").value], {type:"image/svg+xml"}));
+    const a = document.createElement("a"); a.href = u; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 2000);
+    $("dlgp").textContent = "Download started as " + fileName() + ". If nothing arrives, this page blocks downloads: use Copy instead.";
+  } catch(e){ $("dlgp").textContent = "Download is blocked here – use Copy SVG and save the text as a .svg file."; }
+};
 
 // ── Theme switcher and comparison ──────────────────────────────────────────
 const TN = Object.keys(THEMES);
