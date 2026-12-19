@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.15 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.16 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.15</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.16</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -280,7 +280,7 @@ function migrate(o){
 const $ = i => document.getElementById(i);
 const svg = $("svg"), stage = $("stage");
 const KEY = "lcards-mockup-v1";
-let S, sel = null, msel = [], nid = 1, hist = [], hi = -1, zoom = 1, bg = null, bgEdit = false;
+let S, sel = null, msel = [], nid = 1, hist = [], hi = -1, zoom = 1, bg = null, bgSel = false;   // bgSel: the background image is the selection
 // Trace image box; older saves had none and were stretched over the canvas
 const bgBox = () => ({x: bg.x ?? 0, y: bg.y ?? 0, w: bg.w ?? S.width, h: bg.h ?? S.height});
 // sel = the primary element (last clicked); msel = every selected id. syncSel keeps them consistent.
@@ -288,7 +288,8 @@ function syncSel(){
   msel = msel.filter(id => S.elements.some(e => e.id===id));
   if(sel!==null && !S.elements.some(e => e.id===sel)) sel = null;
   if(sel===null) msel = [];
-  else if(!msel.includes(sel)) msel = [sel];
+  else { if(!msel.includes(sel)) msel = [sel]; bgSel = false; }
+  if(!bg?.src) bgSel = false;
 }
 const selEls = () => S.elements.filter(e => msel.includes(e.id));
 function toggleSel(id){
@@ -529,11 +530,11 @@ function draw(){
   else zoom = +$("zoom").value;
   svg.style.width = W*zoom+"px"; svg.style.height = H*zoom+"px";
   let s = `<style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>`;
-  if(bg?.src){ const b = bgBox(); s += `<image data-bg="1" href="${bg.src}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="none" opacity="${bg.op}" style="${bgEdit?"cursor:move":"pointer-events:none"}"/>`; }
-  for(const e of S.elements) s += `<g data-id="${e.id}" style="${bgEdit?"pointer-events:none;opacity:.55":"cursor:move"}">${shape(e)}<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"/></g>`;
+  if(bg?.src){ const b = bgBox(); s += `<image data-bg="1" href="${bg.src}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="none" opacity="${bg.op}" style="${bg.lock?"pointer-events:none":"cursor:move"}"/>`; }
+  for(const e of S.elements) s += `<g data-id="${e.id}" style="cursor:move">${shape(e)}<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"/></g>`;
   const k = 1/zoom;
   for(const g of guides) s += g.a==="x" ? `<line x1="${g.v}" y1="0" x2="${g.v}" y2="${H}" stroke="#ff4fd8" stroke-width="${k}"/>` : `<line x1="0" y1="${g.v}" x2="${W}" y2="${g.v}" stroke="#ff4fd8" stroke-width="${k}"/>`;
-  if(bgEdit && bg?.src){
+  if(bgSel && bg?.src){
     const b = bgBox(), k2 = 1/zoom, hs = 10*k2;
     s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#ff9c63" stroke-width="${1.5*k2}" stroke-dasharray="${5*k2} ${3*k2}" pointer-events="none"/>`;
     for(const [c,fx,fy] of [["nw",0,0],["ne",1,0],["sw",0,1],["se",1,1]])
@@ -554,6 +555,7 @@ function draw(){
   }
   svg.innerHTML = s;
   if(drag?.m==="rad" || drag?.m==="seg" || drag?.m==="bgm" || drag?.m==="bgr") return;
+  if(bgSel && bg?.src){ const b = bgBox(); $("selinfo").textContent = `Background image · x ${b.x} y ${b.y} · ${b.w} × ${b.h}`; return; }
   $("selinfo").textContent = many ? `${msel.length} elements` : e ? `${TYPES[e.type].n} · x ${e.x} y ${e.y} · ${e.w} × ${e.h}` : "–";
 }
 const cur = () => S.elements.find(e => e.id===sel);
@@ -582,6 +584,7 @@ function radHandles(e){
 function drawList(){
   $("list").innerHTML = [...S.elements].reverse().map(e =>
     `<li data-id="${e.id}" class="${msel.includes(e.id)?"on":""}">${esc(e.type==="elbow"?e.elbow_type:TYPES[e.type].n)} <span>${esc(up(e.label||e.entity||"").slice(0,18))}</span></li>`).join("");
+  if(bg?.src) $("list").innerHTML += `<li data-bg="1" class="${bgSel?"on":""}">Background image <span>${bg.lock?"🔒 locked":""}</span></li>`;
 }
 
 // ── Properties panel ───────────────────────────────────────────────────────
@@ -597,6 +600,15 @@ function field([k,l,t,opts], v, e){
 function drawProps(){
   syncSel();
   const e = cur(), P = $("props");
+  if(bgSel && bg?.src){
+    const b = bgBox();
+    P.innerHTML = `<h3>Background / trace image</h3><div class="f">${field(["bgx","X","num"],b.x)}${field(["bgy","Y","num"],b.y)}${field(["bgw","Width","num"],b.w)}${field(["bgh","Height","num"],b.h)}${field(["bgop","Opacity 0–1","num"],bg.op)}</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);text-transform:none;margin:4px 0 10px"><input type="checkbox" id="bglock" style="width:auto" ${bg.lock?"checked":""}>Lock (clicks go through it; unlock it in Layers)</label>
+      <div class="row"><button class="g" id="bgorig">Original size</button><button class="g" id="bgfit">Fit</button><button class="g" id="bgstretch">Stretch</button></div>
+      <div class="row"><button class="g" id="bgdel">Remove image</button></div>
+      <p class="hint">Drag the image to move it; the corners resize it and keep its shape (Shift = free). Arrow keys move it. It is only a drawing aid: it is not in the plan or the SVG.</p>`;
+    return;
+  }
   if(msel.length > 1){
     const b = (id, t) => `<button class="g" id="${id}">${t}</button>`;
     P.innerHTML = `<h3>${msel.length} elements</h3>
@@ -623,11 +635,7 @@ function drawProps(){
       <h3>Paste measurement</h3>
       <div class="f"><div class="w"><label for="measure">Text from measure_screen (VIEW line or the top block)</label><textarea id="measure" style="min-height:60px" placeholder="1143 × 626 · FONT SCALE 130 %"></textarea></div></div>
       <div class="row"><button class="g" id="measok">Apply size</button></div>
-      ${bg?.src?(()=>{ const b = bgBox(); return `<h3>Background / trace image</h3>
-        <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);text-transform:none;margin-bottom:8px"><input type="checkbox" id="bgedit" style="width:auto" ${bgEdit?"checked":""}>Move / resize image (drag it, corners keep the shape, Shift = free)</label>
-        <div class="f">${field(["bgx","X","num"],b.x)}${field(["bgy","Y","num"],b.y)}${field(["bgw","Width","num"],b.w)}${field(["bgh","Height","num"],b.h)}${field(["bgop","Opacity 0–1","num"],bg.op)}</div>
-        <div class="row"><button class="g" id="bgorig">Original size</button><button class="g" id="bgfit">Fit</button><button class="g" id="bgstretch">Stretch</button></div>
-        <div class="row"><button class="g" id="bgdel">Remove image</button></div>`; })():""}
+      ${bg?.src?`<p class="hint">Background / trace image: click it on the canvas, or “Background image” in Layers, to move, resize or remove it.</p>`:""}
       <p class="hint">Width and height are the measured area of the view on the target device (without the Home Assistant header). The theme (top bar, ◀ ▶, Compare) is for preview only; the plan records roles, not colours.</p>`;
     return;
   }
@@ -707,13 +715,13 @@ function snapEdge(val, ax, skip, lead){
 svg.addEventListener("pointerdown", ev => {
   const h = ev.target.closest("[data-h]"), g = ev.target.closest("[data-id]");
   const p = pt(ev);
-  if(bgEdit && bg?.src){
-    const bh = ev.target.closest("[data-bgh]"), on = ev.target.closest("[data-bg]");
-    if(bh) drag = {m:"bgr", c:bh.dataset.bgh, p, o:bgBox(), moved:false};
-    else if(on) drag = {m:"bgm", p, o:bgBox(), moved:false};
-    else return;
+  const bgh = ev.target.closest("[data-bgh]"), onBg = ev.target.closest("[data-bg]");
+  if(bg?.src && (bgh && bgSel || (onBg && !g))){
+    if(!bgSel){ bgSel = true; sel = null; msel = []; drawAll(); }
+    drag = bgh ? {m:"bgr", c:bgh.dataset.bgh, p, o:bgBox(), moved:false} : {m:"bgm", p, o:bgBox(), moved:false};
     svg.setPointerCapture(ev.pointerId); ev.preventDefault(); return;
   }
+  if(bgSel){ bgSel = false; }
   const add = ev.shiftKey||ev.ctrlKey||ev.metaKey, rh = ev.target.closest("[data-r]");
   const sgh = ev.target.closest("[data-sg]");
   if(sgh && cur()){ const o = cur(), hz = o.orientation!=="vertical", L = hz ? o.w : o.h, g = Math.max(0,+o.gap||0);
@@ -811,6 +819,7 @@ svg.addEventListener("pointerleave", () => { if(!drag) $("pos").textContent="–
 
 $("list").addEventListener("click", ev => {
   const li=ev.target.closest("li"); if(!li) return;
+  if(li.dataset.bg){ bgSel = true; sel = null; msel = []; drawAll(); return; }
   if(ev.shiftKey||ev.ctrlKey||ev.metaKey){ toggleSel(+li.dataset.id); drawAll(); } else { msel=[]; select(+li.dataset.id); }
 });
 
@@ -889,7 +898,7 @@ $("props").addEventListener("input", ev => {
   draw(); drawList();
 });
 $("props").addEventListener("change", ev => {
-  if(ev.target.id==="bgedit"){ bgEdit = ev.target.checked; if(bgEdit){ sel=null; msel=[]; } drawAll(); return; }
+  if(ev.target.id==="bglock"){ bg.lock = ev.target.checked; saveBg(); draw(); return; }
   const k = ev.target.dataset.k; if(!k || k==="bgop" || /^bg[xywh]$/.test(k)) return;
   if((k==="inner_ro"||k==="inner_ri") && ev.target.value===""){ const e0 = cur(); if(e0){ e0[k]=""; draw(); } }
   if(k==="mrole"){ if(ev.target.value){ for(const o of selEls()) o.role = ev.target.value; draw(); commit(); } return; }
@@ -899,7 +908,7 @@ $("props").addEventListener("click", ev => {
   const id = ev.target.id, e = cur(), L = S.elements;
   if(id==="rot"){ [S.width,S.height]=[S.height,S.width]; drawAll(); commit(); }
   if(id==="measok") applyMeasurement($("measure").value);
-  if(id==="bgdel"){ bg=null; bgEdit=false; saveBg(); drawAll(); }
+  if(id==="bgdel"){ bg=null; bgSel=false; saveBg(); drawAll(); }
   if(id==="bgfit" || id==="bgstretch" || id==="bgorig"){ placeBg(id.slice(2)); saveBg(); drawAll(); }
   if(msel.length > 1){ if(multiAction(id)){ drawAll(); commit(); } return; }
   if(!e) return;
@@ -1024,7 +1033,12 @@ document.addEventListener("paste", ev => {
 
 // ── Keyboard ───────────────────────────────────────────────────────────────
 document.addEventListener("keydown", ev => {
-  if(ev.key==="Escape" && bgEdit && !busy(ev.target)){ bgEdit=false; drawAll(); return; }
+  if(bgSel && bg?.src && !busy(ev.target)){
+    if(ev.key==="Escape"){ bgSel=false; drawAll(); return; }
+    if(ev.key==="Delete"||ev.key==="Backspace"){ ev.preventDefault(); bg=null; bgSel=false; saveBg(); drawAll(); return; }
+    const st = ev.shiftKey?10:1, mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[ev.key];
+    if(mv){ ev.preventDefault(); Object.assign(bg, bgBox()); bg.x += mv[0]; bg.y += mv[1]; saveBg(); draw(); drawProps(); return; }
+  }
   if(busy(ev.target)) return;
   const c = ev.ctrlKey||ev.metaKey, e = cur(), k = ev.key.toLowerCase();
   if(c && k==="z" && !ev.shiftKey){ ev.preventDefault(); doUndo(); return; }
@@ -1057,7 +1071,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.15",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.16",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1134,8 +1148,8 @@ function loadTrace(f){
     im.onload = () => {
       bg = {src:r.result, op:.4, nw:im.naturalWidth, nh:im.naturalHeight};
       const shrunk = placeBg("orig");
-      saveBg(); sel=null; msel=[]; drawAll();
-      note(shrunk ? "The image was larger than the canvas and was scaled down to fit. Move or resize it: right panel, under “View”." : "The image lies under the sketch at its original size. Move or resize it: right panel, under “View”.");
+      saveBg(); sel=null; msel=[]; bgSel=true; drawAll();
+      note(shrunk ? "The image was larger than the canvas and was scaled down to fit. It is selected: drag it, or resize it at the corners." : "The image lies under the sketch at its original size. It is selected: drag it, or resize it at the corners.");
     };
     im.onerror = () => note("This image could not be read.");
     im.src = r.result;
@@ -1164,7 +1178,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.15, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.16, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
