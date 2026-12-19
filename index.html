@@ -119,7 +119,7 @@ footer b{color:var(--ink);font-weight:400}
 <footer>
   <span>Pointer <b id="pos">–</b></span>
   <span>Selection <b id="selinfo">–</b></span>
-  <span title="Whether the LCARS font Antonio is available in this browser">Font <b id="fontinfo">checking …</b></span>
+  <span title="Whether the LCARS font Antonio is available in this browser" style="color:#93E1FF">Font <b id="fontinfo" style="color:#93E1FF">checking …</b></span>
   <span id="msg"></span>
 </footer>
 <div id="ghost"></div>
@@ -1103,7 +1103,7 @@ function checkFont(){
     fontState.ok = local || web; fontState.web = web;
     const el = $("fontinfo");
     el.textContent = web ? "Antonio ✓ (loaded from Google Fonts)" : local ? "Antonio ✓ (installed on this device)" : "Antonio missing – Arial Narrow or a similar font stands in";
-    el.style.color = fontState.ok ? "" : "#ff9c63";
+    el.style.color = fontState.ok ? "#93E1FF" : "#ff9c63";
   }catch(e){ $("fontinfo").textContent = "unknown"; }
 }
 const fontSvgNote = () => fontState.web
