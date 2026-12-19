@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.14 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.15 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.14</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.15</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -280,7 +280,9 @@ function migrate(o){
 const $ = i => document.getElementById(i);
 const svg = $("svg"), stage = $("stage");
 const KEY = "lcards-mockup-v1";
-let S, sel = null, msel = [], nid = 1, hist = [], hi = -1, zoom = 1, bg = null;
+let S, sel = null, msel = [], nid = 1, hist = [], hi = -1, zoom = 1, bg = null, bgEdit = false;
+// Trace image box; older saves had none and were stretched over the canvas
+const bgBox = () => ({x: bg.x ?? 0, y: bg.y ?? 0, w: bg.w ?? S.width, h: bg.h ?? S.height});
 // sel = the primary element (last clicked); msel = every selected id. syncSel keeps them consistent.
 function syncSel(){
   msel = msel.filter(id => S.elements.some(e => e.id===id));
@@ -527,10 +529,16 @@ function draw(){
   else zoom = +$("zoom").value;
   svg.style.width = W*zoom+"px"; svg.style.height = H*zoom+"px";
   let s = `<style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>`;
-  if(bg?.src) s += `<image href="${bg.src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${bg.op}"/>`;
-  for(const e of S.elements) s += `<g data-id="${e.id}" style="cursor:move">${shape(e)}<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"/></g>`;
+  if(bg?.src){ const b = bgBox(); s += `<image data-bg="1" href="${bg.src}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="none" opacity="${bg.op}" style="${bgEdit?"cursor:move":"pointer-events:none"}"/>`; }
+  for(const e of S.elements) s += `<g data-id="${e.id}" style="${bgEdit?"pointer-events:none;opacity:.55":"cursor:move"}">${shape(e)}<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"/></g>`;
   const k = 1/zoom;
   for(const g of guides) s += g.a==="x" ? `<line x1="${g.v}" y1="0" x2="${g.v}" y2="${H}" stroke="#ff4fd8" stroke-width="${k}"/>` : `<line x1="0" y1="${g.v}" x2="${W}" y2="${g.v}" stroke="#ff4fd8" stroke-width="${k}"/>`;
+  if(bgEdit && bg?.src){
+    const b = bgBox(), k2 = 1/zoom, hs = 10*k2;
+    s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#ff9c63" stroke-width="${1.5*k2}" stroke-dasharray="${5*k2} ${3*k2}" pointer-events="none"/>`;
+    for(const [c,fx,fy] of [["nw",0,0],["ne",1,0],["sw",0,1],["se",1,1]])
+      s += `<rect data-bgh="${c}" x="${b.x+b.w*fx-hs/2}" y="${b.y+b.h*fy-hs/2}" width="${hs}" height="${hs}" fill="#ff9c63" stroke="#000" stroke-width="${k2}" style="cursor:${c==="nw"||c==="se"?"nwse":"nesw"}-resize"/>`;
+  }
   syncSel();
   const e = cur(), many = msel.length > 1;
   for(const o of selEls()) if(many) s += `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="none" stroke="#5ec8ff" stroke-width="${(o.id===sel?2.5:1.5)*k}" stroke-dasharray="${o.id===sel?"":4*k+" "+3*k}" pointer-events="none"/>`;
@@ -545,7 +553,7 @@ function draw(){
     for(const r of radHandles(e)) s += `<circle data-r="${r.key}" cx="${r.x}" cy="${r.y}" r="${6*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:ew-resize"><title>${{ro:"Outer curve",ri:"Inner curve",inner_ro:"Inner elbow, outer curve",inner_ri:"Inner elbow, inner curve"}[r.key]}: drag</title></circle>`;
   }
   svg.innerHTML = s;
-  if(drag?.m==="rad" || drag?.m==="seg") return;
+  if(drag?.m==="rad" || drag?.m==="seg" || drag?.m==="bgm" || drag?.m==="bgr") return;
   $("selinfo").textContent = many ? `${msel.length} elements` : e ? `${TYPES[e.type].n} · x ${e.x} y ${e.y} · ${e.w} × ${e.h}` : "–";
 }
 const cur = () => S.elements.find(e => e.id===sel);
@@ -615,7 +623,11 @@ function drawProps(){
       <h3>Paste measurement</h3>
       <div class="f"><div class="w"><label for="measure">Text from measure_screen (VIEW line or the top block)</label><textarea id="measure" style="min-height:60px" placeholder="1143 × 626 · FONT SCALE 130 %"></textarea></div></div>
       <div class="row"><button class="g" id="measok">Apply size</button></div>
-      ${bg?.src?`<h3>Trace image</h3><div class="f">${field(["bgop","Opacity 0–1","num"],bg.op)}</div><div class="row"><button class="g" id="bgdel">Remove image</button></div>`:""}
+      ${bg?.src?(()=>{ const b = bgBox(); return `<h3>Trace image</h3>
+        <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);text-transform:none;margin-bottom:8px"><input type="checkbox" id="bgedit" style="width:auto" ${bgEdit?"checked":""}>Move / resize image (drag it, corners keep the shape, Shift = free)</label>
+        <div class="f">${field(["bgx","X","num"],b.x)}${field(["bgy","Y","num"],b.y)}${field(["bgw","Width","num"],b.w)}${field(["bgh","Height","num"],b.h)}${field(["bgop","Opacity 0–1","num"],bg.op)}</div>
+        <div class="row"><button class="g" id="bgorig">Original size</button><button class="g" id="bgfit">Fit</button><button class="g" id="bgstretch">Stretch</button></div>
+        <div class="row"><button class="g" id="bgdel">Remove image</button></div>`; })():""}
       <p class="hint">Width and height are the measured area of the view on the target device (without the Home Assistant header). The theme (top bar, ◀ ▶, Compare) is for preview only; the plan records roles, not colours.</p>`;
     return;
   }
@@ -695,6 +707,13 @@ function snapEdge(val, ax, skip, lead){
 svg.addEventListener("pointerdown", ev => {
   const h = ev.target.closest("[data-h]"), g = ev.target.closest("[data-id]");
   const p = pt(ev);
+  if(bgEdit && bg?.src){
+    const bh = ev.target.closest("[data-bgh]"), on = ev.target.closest("[data-bg]");
+    if(bh) drag = {m:"bgr", c:bh.dataset.bgh, p, o:bgBox(), moved:false};
+    else if(on) drag = {m:"bgm", p, o:bgBox(), moved:false};
+    else return;
+    svg.setPointerCapture(ev.pointerId); ev.preventDefault(); return;
+  }
   const add = ev.shiftKey||ev.ctrlKey||ev.metaKey, rh = ev.target.closest("[data-r]");
   const sgh = ev.target.closest("[data-sg]");
   if(sgh && cur()){ const o = cur(), hz = o.orientation!=="vertical", L = hz ? o.w : o.h, g = Math.max(0,+o.gap||0);
@@ -717,6 +736,18 @@ function dragMove(ev){
   const p = pt(ev); $("pos").textContent = `x ${Math.round(p.x)} y ${Math.round(p.y)}`;
   if(!drag) return;
   noSnap = ev.altKey;
+  if(drag.m==="bgm" || drag.m==="bgr"){
+    const o = drag.o, dx = p.x-drag.p.x, dy = p.y-drag.p.y; drag.moved = true;
+    if(drag.m==="bgm"){ bg.x = Math.round(o.x+dx); bg.y = Math.round(o.y+dy); bg.w = o.w; bg.h = o.h; }
+    else {
+      const c = drag.c, sx = c.includes("e") ? 1 : -1, sy = c.includes("s") ? 1 : -1;
+      const w = Math.max(20, o.w + sx*dx), h = ev.shiftKey ? Math.max(20, o.h + sy*dy) : w*o.h/o.w;
+      bg.w = Math.round(w); bg.h = Math.round(h);
+      bg.x = Math.round(c.includes("w") ? o.x+o.w-w : o.x); bg.y = Math.round(c.includes("n") ? o.y+o.h-h : o.y);
+    }
+    $("selinfo").textContent = `Trace image · x ${bg.x} y ${bg.y} · ${bg.w} × ${bg.h}`;
+    draw(); return;
+  }
   if(drag.m==="box"){
     drag.q = p; drag.moved = true;
     const b = boxOf(drag.p, p);
@@ -770,6 +801,7 @@ function endDrag(){
   if(!drag) return;
   const d = drag; drag=null; guides=[];
   if(d.m==="box"){ drawAll(); return; }
+  if(d.m==="bgm" || d.m==="bgr"){ saveBg(); drawAll(); return; }
   if(d.m==="m" && !d.moved && d.clickId!==undefined && msel.length>1){ msel=[d.clickId]; sel=d.clickId; drawAll(); return; }
   draw(); if(d.moved){ drawList(); drawProps(); commit(); }
 }
@@ -848,6 +880,7 @@ $("props").addEventListener("input", ev => {
   if(ev.target.dataset.t==="num"){ if(v===""){ if(k==="inner_ro"||k==="inner_ri"){ const e0 = cur(); if(e0){ e0[k]=""; draw(); } } return; } v = +v; }
   const e = cur();
   if(k==="bgop"){ bg.op = Math.max(0,Math.min(1,v)); saveBg(); draw(); return; }
+  if(/^bg[xywh]$/.test(k)){ const b = bgBox(); Object.assign(bg, b); bg[k.slice(2)] = Math.round(k==="bgw"||k==="bgh" ? Math.max(20,v) : v); saveBg(); draw(); return; }
   if(e){
     const def = (FIELDS[e.type]||[]).find(f => f[0]===k);
     if(def && def[6]) def[6](e, v); else e[k] = v;
@@ -856,7 +889,8 @@ $("props").addEventListener("input", ev => {
   draw(); drawList();
 });
 $("props").addEventListener("change", ev => {
-  const k = ev.target.dataset.k; if(!k || k==="bgop") return;
+  if(ev.target.id==="bgedit"){ bgEdit = ev.target.checked; if(bgEdit){ sel=null; msel=[]; } drawAll(); return; }
+  const k = ev.target.dataset.k; if(!k || k==="bgop" || /^bg[xywh]$/.test(k)) return;
   if((k==="inner_ro"||k==="inner_ri") && ev.target.value===""){ const e0 = cur(); if(e0){ e0[k]=""; draw(); } }
   if(k==="mrole"){ if(ev.target.value){ for(const o of selEls()) o.role = ev.target.value; draw(); commit(); } return; }
   commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation","track","segcount","segmode","stripmode","pointer","cap_start","cap_end"].includes(k)) drawProps();
@@ -865,7 +899,8 @@ $("props").addEventListener("click", ev => {
   const id = ev.target.id, e = cur(), L = S.elements;
   if(id==="rot"){ [S.width,S.height]=[S.height,S.width]; drawAll(); commit(); }
   if(id==="measok") applyMeasurement($("measure").value);
-  if(id==="bgdel"){ bg=null; saveBg(); drawAll(); }
+  if(id==="bgdel"){ bg=null; bgEdit=false; saveBg(); drawAll(); }
+  if(id==="bgfit" || id==="bgstretch" || id==="bgorig"){ placeBg(id.slice(2)); saveBg(); drawAll(); }
   if(msel.length > 1){ if(multiAction(id)){ drawAll(); commit(); } return; }
   if(!e) return;
   if(id==="match"){ if(matchElbow(e)){ drawAll(); commit(); } return; }
@@ -989,6 +1024,7 @@ document.addEventListener("paste", ev => {
 
 // ── Keyboard ───────────────────────────────────────────────────────────────
 document.addEventListener("keydown", ev => {
+  if(ev.key==="Escape" && bgEdit && !busy(ev.target)){ bgEdit=false; drawAll(); return; }
   if(busy(ev.target)) return;
   const c = ev.ctrlKey||ev.metaKey, e = cur(), k = ev.key.toLowerCase();
   if(c && k==="z" && !ev.shiftKey){ ev.preventDefault(); doUndo(); return; }
@@ -1021,7 +1057,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.14",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.15",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1093,13 +1129,32 @@ $("bgbtn").onclick = () => $("bgfile").click();
 function loadTrace(f){
   if(!f || !/^image\//.test(f.type)){ note("That is not an image."); return; }
   const r = new FileReader();
-  r.onload = () => { bg = {src:r.result, op:.4}; saveBg(); sel=null; msel=[]; drawAll(); note("The image lies under the sketch, stretched to the canvas. Opacity: right panel, under “View”."); };
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      bg = {src:r.result, op:.4, nw:im.naturalWidth, nh:im.naturalHeight};
+      const shrunk = placeBg("orig");
+      saveBg(); sel=null; msel=[]; drawAll();
+      note(shrunk ? "The image was larger than the canvas and was scaled down to fit. Move or resize it: right panel, under “View”." : "The image lies under the sketch at its original size. Move or resize it: right panel, under “View”.");
+    };
+    im.onerror = () => note("This image could not be read.");
+    im.src = r.result;
+  };
   r.readAsDataURL(f);
 }
 $("bgfile").onchange = ev => { loadTrace(ev.target.files[0]); ev.target.value=""; };
 stage.addEventListener("dragover", ev => { if([...ev.dataTransfer.items].some(i => i.kind==="file")){ ev.preventDefault(); stage.style.outline = "2px dashed #5ec8ff"; } });
 stage.addEventListener("dragleave", () => { stage.style.outline = ""; });
 stage.addEventListener("drop", ev => { const f = [...ev.dataTransfer.files].find(x => x.type.startsWith("image/")); stage.style.outline = ""; if(f){ ev.preventDefault(); loadTrace(f); } });
+// Place the trace image: orig = original size, scaled down only if larger than the canvas;
+// fit = as large as fits, keeping the shape; stretch = fill the canvas. Returns true if it was shrunk.
+function placeBg(mode){
+  const nw = bg.nw || bgBox().w, nh = bg.nh || bgBox().h, W = S.width, H = S.height;
+  if(mode==="stretch"){ Object.assign(bg, {x:0, y:0, w:W, h:H}); return false; }
+  const fit = Math.min(W/nw, H/nh), k = mode==="fit" ? fit : Math.min(1, fit);
+  Object.assign(bg, {x:0, y:0, w:Math.round(nw*k), h:Math.round(nh*k)});
+  return k < 1;
+}
 function saveBg(){ try{ bg ? localStorage.setItem(KEY+"-bg", JSON.stringify(bg)) : localStorage.removeItem(KEY+"-bg"); }catch(e){ note("The trace image is too large to keep – it stays until you reload."); } }
 function note(t){ $("msg").textContent=t; clearTimeout(note.t); note.t=setTimeout(()=>$("msg").textContent="",5000); }
 
@@ -1109,7 +1164,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.14, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.15, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
