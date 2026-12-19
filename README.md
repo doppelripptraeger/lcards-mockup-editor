@@ -98,7 +98,8 @@ Each browser keeps its own sketch (browser storage). A sketch drawn on the PC do
 - The status bar shows whether the LCARS font Antonio is available: loaded from Google Fonts, installed on this device, or missing (a stand-in font is used). Inside Home Assistant, LCARdS itself provides Antonio on its dashboards.
 - **Export SVG**: the sketch as a picture in the current preview theme, without outlines and trace image. Copy the SVG text, or download it as a `.svg` file. Text uses the Antonio font where the viewer has it installed.
 - **Versions and file names**: give the view a version under **View** (**+0.1** raises it). **Save plan** saves `<view name>_v<version>_plan.txt`, the SVG download `<view name>_v<version>.svg`; without a version the editor asks for one first. **Load plan** also opens a saved plan file.
-- **Line breaks**: press Enter in the label of a text, area, button or elbow for a new line; the plan stores it as `\n`.
+- **Fit to the box** (text, value, button, area; on by default): like the LCARdS text option `fit`, a text that is too long first shrinks (down to 60 % of its size, or a size you set), then wraps at spaces (up to two lines, or as many as you set), then ends with ….
+- **Line breaks**: press Enter in the label of a text, area, button or elbow for a new line; the plan stores it as `\n`. LCARdS documents no manual line break, so check this when the view is built.
 - **Version label**: the **Version** tile under **Elements** shows the view's version on the canvas. `{version}` works in any label (text, button, elbow), and the plan keeps the placeholder so the built view can show it too.
 - Load a plan back to keep drawing on it.
 
