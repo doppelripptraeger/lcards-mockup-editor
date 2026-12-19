@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.27 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.28 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -35,7 +35,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.27</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.28</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -639,6 +639,8 @@ function draw(){
     for(const [d,[fx,fy]] of Object.entries(P))
       s += `<rect data-h="${d}" x="${e.x+e.w*fx-hs/2}" y="${e.y+e.h*fy-hs/2}" width="${hs}" height="${hs}" fill="#5ec8ff" stroke="#000" stroke-width="${k}" style="cursor:${cr[d]}-resize"/>`;
     for(const sh of segHandles(e)) s += `<rect data-sg="${sh.j}" x="${sh.x-4*k}" y="${sh.y-7*k}" width="${8*k}" height="${14*k}" rx="${2*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:${sh.hz?"ew":"ns"}-resize"><title>Drag to change the segment widths</title></rect>`;
+    for(const d of segDelHandles(e, k)){ const r = 7*k, q = 3*k;
+      s += `<g data-sd="${d.j}" style="cursor:pointer"><title>Delete this segment</title><circle cx="${d.x}" cy="${d.y}" r="${r}" fill="#000" stroke="#ff5a5a" stroke-width="${1.5*k}"/><path d="M${d.x-q} ${d.y-q}L${d.x+q} ${d.y+q}M${d.x+q} ${d.y-q}L${d.x-q} ${d.y+q}" stroke="#ff5a5a" stroke-width="${1.8*k}" stroke-linecap="round"/></g>`; }
     for(const r of radHandles(e)){
       const t = {bt:"Bar thickness",it:"Strip thickness",ro:"Outer curve",ri:"Inner curve",inner_ri:"Inner elbow, inner curve",bw:"Side bar width",bh:"Top/bottom bar height",inner_bw:"Inner side bar width",inner_bh:"Inner top/bottom bar height"}[r.key];
       s += r.bar
@@ -664,6 +666,26 @@ function segHandles(e){
   if(e.type!=="bar" || nSegs(e.segments)<2) return [];
   const hz = e.orientation!=="vertical", L = hz ? e.w : e.h, g = Math.max(0,+e.gap||0), sg = segs(0, L, e.segments, g);
   return sg.slice(0,-1).map(([u,l],j) => { const m = u+l+g/2; return hz ? {j, hz, x:e.x+m, y:e.y+e.h/2} : {j, hz, x:e.x+e.w/2, y:e.y+m}; });
+}
+// Delete buttons (circle with ×) beside each bar segment, when there are two or more
+function segDelHandles(e, k=1){
+  if(e.type!=="bar" || nSegs(e.segments)<2) return [];
+  const hz = e.orientation!=="vertical", L = hz ? e.w : e.h, g = Math.max(0,+e.gap||0), off = 16*k;
+  // Beside the bar (below / right, or above / left when there is no room), so they never cover the handles
+  const cy = e.y+e.h+off <= S.height ? e.y+e.h+off : e.y-off, cx = e.x+e.w+off <= S.width ? e.x+e.w+off : e.x-off;
+  return segs(0, L, e.segments, g).map(([u,l],j) => hz ? {j, x:e.x+u+l/2, y:cy} : {j, x:cx, y:e.y+u+l/2});
+}
+// Remove segment j: its length and the gap go to the neighbour (the next one, or the one before for the last),
+// so the bar keeps its length and the other segments keep their place; per-segment colours follow
+function delSeg(e, j){
+  const hz = e.orientation!=="vertical", L = hz ? e.w : e.h, g = Math.max(0,+e.gap||0);
+  const lens = segs(0, L, e.segments, g).map(x => x[1]); if(lens.length<2) return;
+  const n = j < lens.length-1 ? j+1 : j-1; lens[n] += lens[j] + g;
+  const roles = segRoles(e), mode = segMode(e);
+  if(roles.length && mode!=="same" && mode!=="alternate"){ const per = lens.map((_,i) => roles[i%roles.length]); per.splice(j,1); e.seg_roles = per.join(" "); }
+  lens.splice(j,1);
+  e.segments = lens.length>1 ? lens.map(v => Math.round(v)).join(" ") : "1";
+  if(stripMode(e)==="custom" && nSegs(e.inner_segments)===lens.length+1){ const iw = String(e.inner_segments).trim().split(/\s+/); iw.splice(j,1); e.inner_segments = iw.join(" "); }
 }
 function radHandles(e){
   if(e.type==="bar" && barStrip(e)){
@@ -860,7 +882,8 @@ svg.addEventListener("pointerdown", ev => {
   }
   if(bgSel){ bgSel = false; }
   const add = ev.shiftKey||ev.ctrlKey||ev.metaKey, rh = ev.target.closest("[data-r]");
-  const sgh = ev.target.closest("[data-sg]");
+  const sgh = ev.target.closest("[data-sg]"), sdh = ev.target.closest("[data-sd]");
+  if(sdh && cur()){ delSeg(cur(), +sdh.dataset.sd); commit(); drawAll(); note("Segment deleted – Undo brings it back."); ev.preventDefault(); return; }
   if(sgh && cur()){ const o = cur(), hz = o.orientation!=="vertical", L = hz ? o.w : o.h, g = Math.max(0,+o.gap||0);
     drag={m:"seg",j:+sgh.dataset.sg,p,o:{...o},lens:segs(0,L,o.segments,g).map(x=>x[1]),hz,moved:false}; }
   else if(rh && cur()){ drag={m:"rad",key:rh.dataset.r,p,o:{...cur()},moved:false}; }
@@ -1291,7 +1314,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.27",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.28",
     view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1416,7 +1439,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.27, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.28, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
