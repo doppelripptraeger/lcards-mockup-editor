@@ -69,6 +69,9 @@ Each browser keeps its own sketch (browser storage). A sketch drawn on the PC do
 
 - Canvas size in CSS px, as measured on the target device (without the Home Assistant header); rotate for portrait.
 - A palette whose tiles show what they insert, in the preview theme. **Frames**: the four corners header-left, header-right, footer-left, footer-right as segmented (double) LCARdS elbows, ready to drag in.
+- **Bars**: horizontal or vertical, split into weighted segments with a gap, round or slanted ends or parallelogram segments, and a **strip** style that runs a thinner (segmentable) strip along one side, so you never draw a thin line by hand. A ready-made **Picard column** (stacked vertical segments).
+- **Several elements at once**: Shift+click, a box dragged on empty canvas, or Ctrl+A; move them together, align (left, centre, right, top, middle, bottom), distribute in a row or column with a fixed gap or evenly, make them the same width or height, set one colour role for all; copy and paste keep the group.
+- Elbow curves can be dragged on the canvas (orange handles for the outer and inner curve). Text on buttons, text and values aligns horizontally and vertically (top, middle, bottom).
 - Drag elements from the palette; snapping to a grid, to the edges of other elements and to a fixed gap (4–10 px); hold Alt to place freely.
 - Colours by theme role (`ui-primary` … `card-bottom`), previewed in the 21 HA-LCARS themes: pick one in the top bar or step through them with ◀ ▶, and **Compare** shows the sketch in all of them side by side.
 - Undo/redo, Ctrl+C / Ctrl+V / Ctrl+X, duplicate, layers.
@@ -107,7 +110,8 @@ Plans from editor v2.0 that use `corner` (tl/tr/bl/br) for elbows still load.
 - Sizes in CSS px, origin at the top left of the view. Element order = drawing order (back to front).
 - `role`: theme role; text on a surface uses the role's `-text` partner variable.
 - `elbow` = `custom:lcards-elbow`: `elbow_type` = `elbow.type` (header-left, header-right, footer-left, footer-right, header/footer-contained, header/footer-open), `style` simple | segmented. `bw`, `bh`, `ro`, `ri` = `bar_width`, `bar_height`, `outer_curve`, `inner_curve` (segmented: of the outer segment). Segmented only: `gap`, `inner_bw`, `inner_bh`, `inner_role` = `segments.gap` and the inner segment. LCARdS draws segmented only on the four corners.
-- `button`: `shape` round | round-left | round-right | square; `align` left | center | right.
+- `button`: `shape` round | round-left | round-right | square; `align` left | center | right; `valign` top | middle | bottom (together the LCARdS text position, e.g. bottom-right).
+- `bar`: `orientation` horizontal | vertical; `ends` square | round | round-start | round-end | slant-start | slant-end | parallelogram (`slant` in px); `segments` = weights along the bar with `gap`, `seg_roles` cycled over them; `style: segmented` adds a strip along one side (`inner_side`, `inner_th`, `inner_gap`, `inner_segments`, `inner_role`) inside the bar's box.
 - `table`: `rows` = lines, cells separated by `|`; `columns` = widths in px, `*` shares the rest.
 - `slider`: `direction` horizontal | vertical, `value` = sample position in %.
 - Every element may carry `entity`, `tap` and `note`.

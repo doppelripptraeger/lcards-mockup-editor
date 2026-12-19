@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.5 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.6 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.5</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.6</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -78,11 +78,13 @@ textarea{min-height:90px;resize:vertical;font-size:15px}
   <aside>
     <h3>Elements</h3>
     <div class="pal" id="pal"></div>
+    <h3 style="margin-top:14px">Bars</h3>
+    <div class="pal" id="pal3"></div>
     <h3 style="margin-top:14px">Frames</h3>
     <div class="pal" id="pal2"></div>
     <h3 style="margin-top:16px">Layers</h3>
     <ul id="list"></ul>
-    <p class="hint">Drag elements onto the canvas (a click drops one in the middle). Topmost layer first. Handles resize; hold Alt while dragging to turn snapping off. Arrow keys move 1 px, with Shift 10 px, with Alt they resize. Ctrl+C / Ctrl+V / Ctrl+X, Ctrl+D duplicates, Del deletes.</p>
+    <p class="hint">Drag elements onto the canvas (a click drops one in the middle). Shift+click or a box dragged on empty canvas selects several; Ctrl+A selects all. Topmost layer first. Handles resize; hold Alt while dragging to turn snapping off. Arrow keys move 1 px, with Shift 10 px, with Alt they resize. Ctrl+C / Ctrl+V / Ctrl+X, Ctrl+D duplicates, Del deletes.</p>
   </aside>
   <div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
   <aside class="r" id="props"></aside>
@@ -160,20 +162,32 @@ const ROLES = [
  ["card-button","card-button – command"],["card-bottom","card-bottom – unavailable"],["black","black"],["none","no colour"]];
 const RI = {"ui-primary":0,"ui-secondary":1,"ui-tertiary":2,"ui-quaternary":3,"card-top":4,"card-mid":5,"card-button":6,"card-bottom":7};
 const ALIGN = [["left","left"],["center","center"],["right","right"]];
+const VALIGN = [["top","top"],["middle","middle"],["bottom","bottom"]];
 
 // ── Element types ──────────────────────────────────────────────────────────
 const TYPES = {
  elbow:  {n:"Elbow",  d:{w:320,h:130,role:"ui-primary",elbow_type:"header-left",style:"simple",bw:100,bh:31,ro:36,ri:18,gap:4,inner_bw:30,inner_bh:10,inner_role:"ui-secondary",label:"",size:14}},
- bar:    {n:"Bar",    d:{w:240,h:31,role:"ui-secondary"}},
- button: {n:"Button", d:{w:130,h:47,role:"card-button",shape:"round",label:"BUTTON",size:20,align:"right",text_color:"auto"}},
- text:   {n:"Text",   d:{w:220,h:34,role:"card-mid",label:"TITLE",size:26,align:"left"}},
- value:  {n:"Value",  d:{w:120,h:34,role:"ui-secondary",label:"21.5 °C",size:24,align:"left",entity:"sensor."}},
+ bar:    {n:"Bar",    d:{w:240,h:31,role:"ui-secondary",orientation:"horizontal",ends:"square",slant:18,segments:"1",gap:6,seg_roles:"",style:"simple",inner_side:"bottom",inner_th:6,inner_gap:4,inner_segments:"1",inner_role:"ui-tertiary"}},
+ button: {n:"Button", d:{w:130,h:47,role:"card-button",shape:"round",label:"BUTTON",size:20,align:"right",valign:"middle",text_color:"auto"}},
+ text:   {n:"Text",   d:{w:220,h:34,role:"card-mid",label:"TITLE",size:26,align:"left",valign:"middle"}},
+ value:  {n:"Value",  d:{w:120,h:34,role:"ui-secondary",label:"21.5 °C",size:24,align:"left",valign:"middle",entity:"sensor."}},
  table:  {n:"Table",  d:{w:320,h:96,role:"ui-secondary",size:18,rows:"TIME|DESTINATION|PLATFORM\n12:04|HANNOVER HBF|3\n12:34|MINDEN|2",columns:"70 * 80"}},
  slider: {n:"Slider", d:{w:240,h:40,role:"ui-tertiary",direction:"horizontal",value:60}},
  area:   {n:"Area",   d:{w:240,h:160,role:"ui-quaternary",label:"MAP / CHART",size:20}}
 };
 // Palette: the eight elements, then the four corners as segmented LCARdS elbows
-const PAL1 = ["elbow","bar","button","text","value","table","slider","area"].map(t => ({t, n:TYPES[t].n}));
+const PAL1 = ["elbow","button","text","value","table","slider","area"].map(t => ({t, n:TYPES[t].n}));
+// Bars: horizontal, vertical, Picard column (stacked segments), bar with a strip, slanted ends
+const PAL3 = [
+  {t:"bar", n:"Bar"},
+  {t:"bar", n:"Vertical bar", o:{orientation:"vertical", w:31, h:200}},
+  {t:"bar", n:"Picard column", o:{orientation:"vertical", w:44, h:300, segments:"4 1 2 1 3", gap:4, seg_roles:"ui-secondary ui-tertiary card-mid ui-quaternary"}},
+  {t:"bar", n:"Bar + strip", o:{w:300, h:30, style:"segmented", segments:"5 1 2", gap:6, inner_th:6, inner_gap:4, inner_segments:"3 1"}},
+  {t:"bar", n:"Slanted bar", o:{w:240, h:31, ends:"slant-end", slant:18}},
+  {t:"bar", n:"Parallelogram", o:{w:260, h:31, ends:"parallelogram", segments:"2 1 1", gap:6, slant:14}}
+];
+const nSegs = w => String(w||"").trim().split(/\s+/).filter(v => +v > 0).length;
+const barStrip = e => e.style==="segmented";
 const PAL2 = ["header-left","header-right","footer-left","footer-right"].map(et => ({t:"elbow", n:et,
   o:{elbow_type:et, style:"segmented", w:360, h:160, bw:90, bh:20, ro:45, ri:22, gap:4, inner_bw:30, inner_bh:10}}));
 const ELBOW_TYPES = ["header-left","header-right","footer-left","footer-right","header-contained","footer-contained","header-open","footer-open"];
@@ -184,10 +198,19 @@ const FIELDS = {
    ["bw","Side bar width (bar_width)","num"],["bh","Top/bottom bar (bar_height)","num"],["ro","Outer curve","num"],["ri","Inner curve","num"],
    ["gap","Gap to inner elbow","num",null,segOK],["inner_bw","Inner bar_width","num",null,segOK],["inner_bh","Inner bar_height","num",null,segOK],["inner_role","Inner colour (role)","sel",ROLES,segOK],
    ["label","Label in the side bar","txt"],["size","Font size","num"]],
- bar:[],
- button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["square","square"]]],["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
- text:[["label","Text","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN]],
- value:[["label","Sample value","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN]],
+ bar:[["orientation","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],
+   ["ends","Ends","sel",[["square","square"],["round","round both"],["round-start","round start (left/top)"],["round-end","round end (right/bottom)"],["slant-start","slanted start"],["slant-end","slanted end"],["parallelogram","parallelogram (every segment)"]]],
+   ["slant","Slant (px)","num",null,e=>/slant|parallelogram/.test(e.ends)],
+   ["segments","Segments (weights, e.g. 3 1 2)","txt"],
+   ["gap","Gap between segments","num",null,e=>nSegs(e.segments)>1||(barStrip(e)&&nSegs(e.inner_segments)>1)],
+   ["seg_roles","Segment roles (cycled, optional)","txt",null,e=>nSegs(e.segments)>1],
+   ["style","Style","sel",[["simple","simple"],["segmented","with strip (double)"]]],
+   ["inner_side","Strip side","sel",[["bottom","below"],["top","above"],["left","left"],["right","right"]],barStrip],
+   ["inner_th","Strip thickness","num",null,barStrip],["inner_gap","Gap to strip","num",null,barStrip],
+   ["inner_segments","Strip segments (weights)","txt",null,barStrip],["inner_role","Strip colour (role)","sel",ROLES,barStrip]],
+ button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["square","square"]]],["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
+ text:[["label","Text","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
+ value:[["label","Sample value","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  table:[["rows","Content (lines, cells separated by |)","area"],["columns","Column widths (px or *)","txt"],["size","Font size","num"]],
  slider:[["direction","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],["value","Sample position %","num"]],
  area:[["label","Name / content","txt"],["size","Font size","num"]]
@@ -220,7 +243,20 @@ function migrate(o){
 const $ = i => document.getElementById(i);
 const svg = $("svg"), stage = $("stage");
 const KEY = "lcards-mockup-v1";
-let S, sel = null, nid = 1, hist = [], hi = -1, zoom = 1, bg = null;
+let S, sel = null, msel = [], nid = 1, hist = [], hi = -1, zoom = 1, bg = null;
+// sel = the primary element (last clicked); msel = every selected id. syncSel keeps them consistent.
+function syncSel(){
+  msel = msel.filter(id => S.elements.some(e => e.id===id));
+  if(sel!==null && !S.elements.some(e => e.id===sel)) sel = null;
+  if(sel===null) msel = [];
+  else if(!msel.includes(sel)) msel = [sel];
+}
+const selEls = () => S.elements.filter(e => msel.includes(e.id));
+function toggleSel(id){
+  syncSel();
+  if(msel.includes(id)){ msel = msel.filter(x => x!==id); sel = msel.length ? msel[msel.length-1] : null; }
+  else { msel = [...msel, id]; sel = id; }
+}
 
 function sample(){
   return {view:"Example", width:1143, height:626, theme:"LCARS TNG", notes:"Example sketch – clear it with “New”.", elements:[
@@ -272,10 +308,11 @@ function onText(hex, mode){
   return (0.299*r+0.587*g+0.114*b) > 140 ? "#000" : "#fff";
 }
 const up = s => String(s ?? "").toUpperCase();
-function txt(x,y,w,h,s,fs,al,fill,pad=8){
+function txt(x,y,w,h,s,fs,al,fill,pad=8,va="middle"){
   const a = al==="center" ? "middle" : al==="right" ? "end" : "start";
   const tx = al==="center" ? x+w/2 : al==="right" ? x+w-pad : x+pad;
-  return `<text x="${tx}" y="${y+h/2}" font-size="${fs}" fill="${fill}" text-anchor="${a}" dominant-baseline="central">${esc(up(s))}</text>`;
+  const vp = Math.min(6, h/4), ty = va==="top" ? y+vp+fs*0.5 : va==="bottom" ? y+h-vp-fs*0.5 : y+h/2;
+  return `<text x="${tx}" y="${ty}" font-size="${fs}" fill="${fill}" text-anchor="${a}" dominant-baseline="central">${esc(up(s))}</text>`;
 }
 function pill(x,y,w,h,L,R){
   const r=Math.min(h/2,w/2), a=L?r:0, b=R?r:0;
@@ -318,6 +355,40 @@ function elbowCard(e, c){
   }
   return s;
 }
+// Split a length into weighted segments with gaps: [[start, length], ...]
+function segs(start, len, weights, gap){
+  const ws = String(weights||"1").trim().split(/\s+/).map(Number).filter(v => v>0);
+  if(!ws.length) ws.push(1);
+  const free = Math.max(0, len - gap*(ws.length-1)), sum = ws.reduce((a,b)=>a+b,0);
+  let p = start; return ws.map(wt => { const l = free*wt/sum, r=[p,l]; p += l+gap; return r; });
+}
+// Bar: along u (length), across v (thickness). Vertical bars swap the axes, which mirrors the arcs.
+function barSvg(e, c){
+  const {x,y,w,h} = e, hz = e.orientation!=="vertical", L = hz ? w : h, T = hz ? h : w;
+  const map = (u,v) => hz ? `${x+u} ${y+v}` : `${x+v} ${y+u}`, sw = hz ? 1 : 0;
+  const piece = (u0,len,v0,t,sa,ea,sl) => {
+    const u1=u0+len, r=Math.min(t/2,len/2); sl=Math.max(0,Math.min(sl,len/2));
+    const ts = sa==="round" ? u0+r : sa==="slant" ? u0+sl : u0, te = ea==="round" ? u1-r : u1;
+    const be = ea==="round" ? u1-r : ea==="slant" ? u1-sl : u1, bs = sa==="round" ? u0+r : u0;
+    let d = `M${map(ts,v0)}L${map(te,v0)}`;
+    d += ea==="round" ? `A${r} ${t/2} 0 0 ${sw} ${map(be,v0+t)}` : `L${map(be,v0+t)}`;
+    d += `L${map(bs,v0+t)}`;
+    d += sa==="round" ? `A${r} ${t/2} 0 0 ${sw} ${map(ts,v0)}` : `L${map(ts,v0)}`;
+    return d+"Z";
+  };
+  const strip = barStrip(e), it = strip ? Math.max(1,Math.min(+e.inner_th||0, T-2)) : 0, ig = strip ? Math.max(0,+e.inner_gap||0) : 0;
+  const atStart = strip && (e.inner_side==="top"||e.inner_side==="left");
+  const mt = Math.max(1, T-it-ig), mv = atStart ? it+ig : 0, sv = atStart ? 0 : T-it;
+  const roles = String(e.seg_roles||"").trim().split(/\s+/).filter(r => r in RI || r==="black");
+  const sc = i => roles.length ? col(roles[i%roles.length]) : c;
+  const en = e.ends||"square", par = en==="parallelogram";
+  const sOf = en==="round"||en==="round-start" ? "round" : en==="slant-start" ? "slant" : "square";
+  const eOf = en==="round"||en==="round-end" ? "round" : en==="slant-end" ? "slant" : "square";
+  const g = Math.max(0,+e.gap||0), main = segs(0, L, e.segments, g), n = main.length;
+  let s = main.map(([u,l],i) => `<path d="${piece(u,l,mv,mt, par?"slant":(i===0?sOf:"square"), par?"slant":(i===n-1?eOf:"square"), +e.slant||0)}" fill="${sc(i)}"/>`).join("");
+  if(strip) s += segs(0, L, e.inner_segments, g).map(([u,l]) => `<path d="${piece(u,l,sv,it,"square","square",0)}" fill="${col(e.inner_role)}"/>`).join("");
+  return s;
+}
 function shape(e){
   const {x,y,w,h} = e, c = col(e.role), O = $("outl").checked && !exporting;
   const ol = O ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#ffffff22" stroke-dasharray="3 3"/>` : "";
@@ -331,13 +402,13 @@ function shape(e){
       s+=`<text x="${tx}" y="${ty}" font-size="${e.size}" fill="${onText(c)}" text-anchor="end">${esc(up(e.label))}</text>`;
     }
     return s;}
-  case "bar": return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  case "bar": return barSvg(e, c);
   case "button":{
     const L=e.shape==="round"||e.shape==="round-left", R=e.shape==="round"||e.shape==="round-right";
     const pad = (e.align==="right"&&R)||(e.align==="left"&&L) ? Math.min(h/2,w/2)+2 : 8;
-    return `<path d="${pill(x,y,w,h,L,R)}" fill="${c}"/>`+(e.label?txt(x,y,w,h,e.label,e.size,e.align,onText(c,e.text_color),pad):"");}
+    return `<path d="${pill(x,y,w,h,L,R)}" fill="${c}"/>`+(e.label?txt(x,y,w,h,e.label,e.size,e.align,onText(c,e.text_color),pad,e.valign):"");}
   case "text": case "value":
-    return ol+txt(x,y,w,h,e.label,e.size,e.align,c==="none"?"#fff":c,2);
+    return ol+txt(x,y,w,h,e.label,e.size,e.align,c==="none"?"#fff":c,2,e.valign);
   case "table":{
     const rows=String(e.rows||"").split("\n"), n=rows.length||1, rh=h/n;
     const nc=Math.max(1,...rows.map(r=>r.split("|").length)), cw=cols(e.columns,nc,w);
@@ -368,22 +439,39 @@ function draw(){
   for(const e of S.elements) s += `<g data-id="${e.id}" style="cursor:move">${shape(e)}<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"/></g>`;
   const k = 1/zoom;
   for(const g of guides) s += g.a==="x" ? `<line x1="${g.v}" y1="0" x2="${g.v}" y2="${H}" stroke="#ff4fd8" stroke-width="${k}"/>` : `<line x1="0" y1="${g.v}" x2="${W}" y2="${g.v}" stroke="#ff4fd8" stroke-width="${k}"/>`;
-  const e = cur();
-  if(e){
+  syncSel();
+  const e = cur(), many = msel.length > 1;
+  for(const o of selEls()) if(many) s += `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="none" stroke="#5ec8ff" stroke-width="${(o.id===sel?2.5:1.5)*k}" stroke-dasharray="${o.id===sel?"":4*k+" "+3*k}" pointer-events="none"/>`;
+  if(drag?.m==="box" && drag.q){ const b = boxOf(drag.p, drag.q); s += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#5ec8ff22" stroke="#5ec8ff" stroke-width="${k}" pointer-events="none"/>`; }
+  if(e && !many){
     s += `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="none" stroke="#5ec8ff" stroke-width="${1.5*k}" pointer-events="none"/>`;
     const hs=9*k, P={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5]};
     const cr={nw:"nwse",se:"nwse",ne:"nesw",sw:"nesw",n:"ns",s:"ns",e:"ew",w:"ew"};
     for(const [d,[fx,fy]] of Object.entries(P))
       s += `<rect data-h="${d}" x="${e.x+e.w*fx-hs/2}" y="${e.y+e.h*fy-hs/2}" width="${hs}" height="${hs}" fill="#5ec8ff" stroke="#000" stroke-width="${k}" style="cursor:${cr[d]}-resize"/>`;
+    for(const r of radHandles(e)) s += `<circle data-r="${r.key}" cx="${r.x}" cy="${r.y}" r="${6*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:ew-resize"><title>${r.key==="ro"?"Outer curve":"Inner curve"}: drag</title></circle>`;
   }
   svg.innerHTML = s;
-  $("selinfo").textContent = e ? `${TYPES[e.type].n} · x ${e.x} y ${e.y} · ${e.w} × ${e.h}` : "–";
+  if(drag?.m==="rad") return;
+  $("selinfo").textContent = many ? `${msel.length} elements` : e ? `${TYPES[e.type].n} · x ${e.x} y ${e.y} · ${e.w} × ${e.h}` : "–";
 }
 const cur = () => S.elements.find(e => e.id===sel);
+// Elbow radius handles: outer curve on the outer edge, inner curve on the inner edge, dragged along the bar
+function elbowFrame(e){
+  const t = e.elbow_type || "header-left";
+  if(e.type!=="elbow" || t.endsWith("-open")) return null;
+  const k = CORNER_OF[t] || (t.startsWith("footer") ? "bl" : "tl"), left = k==="tl"||k==="bl", top = k==="tl"||k==="tr";
+  return {left, X:u => left ? e.x+u : e.x+e.w-u, Y:v => top ? e.y+v : e.y+e.h-v};
+}
+function radHandles(e){
+  const f = elbowFrame(e); if(!f) return [];
+  const bw = Math.min(e.bw,e.w), bh = Math.min(e.bh,e.h);
+  return [{key:"ro", x:f.X(Math.max(0,e.ro)), y:f.Y(0)}, {key:"ri", x:f.X(bw+Math.max(0,e.ri)), y:f.Y(bh)}];
+}
 
 function drawList(){
   $("list").innerHTML = [...S.elements].reverse().map(e =>
-    `<li data-id="${e.id}" class="${e.id===sel?"on":""}">${esc(e.type==="elbow"?e.elbow_type:TYPES[e.type].n)} <span>${esc(up(e.label||e.entity||"").slice(0,18))}</span></li>`).join("");
+    `<li data-id="${e.id}" class="${msel.includes(e.id)?"on":""}">${esc(e.type==="elbow"?e.elbow_type:TYPES[e.type].n)} <span>${esc(up(e.label||e.entity||"").slice(0,18))}</span></li>`).join("");
 }
 
 // ── Properties panel ───────────────────────────────────────────────────────
@@ -396,7 +484,25 @@ function field([k,l,t,opts], v){
   return `<div class="${t==="num"?"":"w"}"><label for="${fid}">${esc(l)}</label>${inp}</div>`;
 }
 function drawProps(){
+  syncSel();
   const e = cur(), P = $("props");
+  if(msel.length > 1){
+    const b = (id, t) => `<button class="g" id="${id}">${t}</button>`;
+    P.innerHTML = `<h3>${msel.length} elements</h3>
+      <label>Align (to the selection's bounds)</label>
+      <div class="row">${b("al-l","⇤ Left")}${b("al-c","↔ Centre")}${b("al-r","Right ⇥")}</div>
+      <div class="row">${b("al-t","⤒ Top")}${b("al-m","↕ Middle")}${b("al-b","Bottom ⤓")}</div>
+      <label>Distribute</label>
+      <div class="f"><div><label for="distgap">Gap (px)</label><input id="distgap" type="number" inputmode="numeric" value="${+$("gap").value||6}"></div></div>
+      <div class="row">${b("ds-r","Row → with gap")}${b("ds-c","Column ↓ with gap")}</div>
+      <div class="row">${b("ev-h","Even spacing ↔")}${b("ev-v","Even spacing ↕")}</div>
+      <label>Size (from the last clicked, outlined bold)</label>
+      <div class="row">${b("sz-w","Same width")}${b("sz-h","Same height")}</div>
+      <div class="f">${field(["mrole","Colour for all (role)","sel",[["","– keep –"],...ROLES]],"")}</div>
+      <div class="row">${b("dup","Duplicate")}${b("del","Delete")}</div>
+      <p class="hint">Shift+click (canvas or layers) adds or removes an element; drag on empty canvas to select with a box. Arrow keys move all.</p>`;
+    return;
+  }
   if(!e){
     P.innerHTML = `<h3>View</h3><div class="f">`+
       field(["view","View name","txt"],S.view)+
@@ -421,7 +527,8 @@ function drawProps(){
 }
 
 // ── Selection and pointer ──────────────────────────────────────────────────
-function select(id){ sel=id; drawAll(); }
+function select(id){ sel=id; if(id===null) msel=[]; drawAll(); }
+const boxOf = (a,b) => ({x:Math.min(a.x,b.x), y:Math.min(a.y,b.y), w:Math.abs(a.x-b.x), h:Math.abs(a.y-b.y)});
 function drawAll(){ draw(); drawList(); drawProps(); }
 function pt(ev){ const p=svg.createSVGPoint(); p.x=ev.clientX; p.y=ev.clientY; const q=p.matrixTransform(svg.getScreenCTM().inverse()); return {x:q.x,y:q.y}; }
 
@@ -429,7 +536,7 @@ let drag = null, noSnap = false;
 // lead = left/top edge of the moving element, otherwise right/bottom
 function edges(ax, skip, lead){
   const v = ax==="x" ? [0,S.width] : [0,S.height], gp = +$("gap").value;
-  for(const o of S.elements) if(o.id!==skip){
+  for(const o of S.elements) if(!skip.has(o.id)){
     const a = ax==="x" ? o.x : o.y, b = a + (ax==="x" ? o.w : o.h);
     v.push(a, b);
     if(gp) v.push(lead ? b+gp : a-gp);
@@ -458,9 +565,18 @@ function snapEdge(val, ax, skip, lead){
 svg.addEventListener("pointerdown", ev => {
   const h = ev.target.closest("[data-h]"), g = ev.target.closest("[data-id]");
   const p = pt(ev);
-  if(h && cur()){ drag={m:"r",d:h.dataset.h,p,o:{...cur()},moved:false}; }
-  else if(g){ const id=+g.dataset.id; if(id!==sel) select(id); drag={m:"m",p,o:{...cur()},moved:false}; }
-  else { if(sel!==null) select(null); return; }
+  const add = ev.shiftKey||ev.ctrlKey||ev.metaKey, rh = ev.target.closest("[data-r]");
+  if(rh && cur()){ drag={m:"rad",key:rh.dataset.r,p,o:{...cur()},moved:false}; }
+  else if(h && cur() && msel.length<=1){ drag={m:"r",d:h.dataset.h,p,o:{...cur()},moved:false}; }
+  else if(g){
+    const id=+g.dataset.id;
+    if(add){ toggleSel(id); drawAll(); return; }
+    syncSel();
+    if(!msel.includes(id)) msel=[id];
+    sel=id; drawAll();
+    drag={m:"m",p,o:{...cur()},group:selEls().map(o=>({e:o,x:o.x,y:o.y})),moved:false,clickId:id};
+  }
+  else { if(!add){ sel=null; msel=[]; drawAll(); } drag={m:"box",p,base:add?[...msel]:[],moved:false}; }
   svg.setPointerCapture(ev.pointerId); ev.preventDefault();
 });
 svg.addEventListener("pointermove", ev => { if(!pal) dragMove(ev); });
@@ -468,34 +584,61 @@ function dragMove(ev){
   const p = pt(ev); $("pos").textContent = `x ${Math.round(p.x)} y ${Math.round(p.y)}`;
   if(!drag) return;
   noSnap = ev.altKey;
+  if(drag.m==="box"){
+    drag.q = p; drag.moved = true;
+    const b = boxOf(drag.p, p);
+    const inside = S.elements.filter(o => o.x>=b.x && o.y>=b.y && o.x+o.w<=b.x+b.w && o.y+o.h<=b.y+b.h).map(o=>o.id);
+    msel = [...new Set([...drag.base, ...inside])]; sel = msel.length ? msel[msel.length-1] : null;
+    draw(); return;
+  }
   const e = cur(), o = drag.o, dx = p.x-drag.p.x, dy = p.y-drag.p.y;
   if(!drag.moved && Math.abs(dx)+Math.abs(dy) < 2/zoom) return;
   drag.moved = true; guides = [];
+  if(drag.m==="rad"){
+    const f = elbowFrame(o), du = f.left ? dx : -dx, k = drag.key;
+    const max = k==="ro" ? Math.min(o.w, o.h) : Math.max(0, Math.min(o.w-o.bw, o.h-o.bh));
+    e[k] = Math.max(0, Math.min(max, Math.round(o[k]+du)));
+    $("selinfo").textContent = (k==="ro" ? "Outer curve " : "Inner curve ") + e[k];
+    draw(); return;
+  }
   if(drag.m==="m"){
-    e.x = Math.round(snapMove(o.x+dx, o.w, "x", e.id));
-    e.y = Math.round(snapMove(o.y+dy, o.h, "y", e.id));
+    const grp = drag.group || [{e, x:o.x, y:o.y}], skip = new Set(grp.map(g=>g.e.id));
+    e.x = Math.round(snapMove(o.x+dx, o.w, "x", skip));
+    e.y = Math.round(snapMove(o.y+dy, o.h, "y", skip));
+    const mx = e.x-o.x, my = e.y-o.y;
+    for(const g of grp) if(g.e!==e){ g.e.x = g.x+mx; g.e.y = g.y+my; }
   } else {
+    const one = new Set([e.id]);
     const d = drag.d;
     let x1=o.x, y1=o.y, x2=o.x+o.w, y2=o.y+o.h;
-    if(d.includes("w")) x1 = snapEdge(o.x+dx,"x",e.id,true);
-    if(d.includes("e")) x2 = snapEdge(o.x+o.w+dx,"x",e.id,false);
-    if(d.includes("n")) y1 = snapEdge(o.y+dy,"y",e.id,true);
-    if(d.includes("s")) y2 = snapEdge(o.y+o.h+dy,"y",e.id,false);
+    if(d.includes("w")) x1 = snapEdge(o.x+dx,"x",one,true);
+    if(d.includes("e")) x2 = snapEdge(o.x+o.w+dx,"x",one,false);
+    if(d.includes("n")) y1 = snapEdge(o.y+dy,"y",one,true);
+    if(d.includes("s")) y2 = snapEdge(o.y+o.h+dy,"y",one,false);
     if(x2-x1<4){ if(d.includes("w")) x1=x2-4; else x2=x1+4; }
     if(y2-y1<4){ if(d.includes("n")) y1=y2-4; else y2=y1+4; }
     e.x=Math.round(x1); e.y=Math.round(y1); e.w=Math.round(x2-x1); e.h=Math.round(y2-y1);
   }
   draw();
 }
-function endDrag(){ if(!drag) return; const m=drag.moved; drag=null; guides=[]; draw(); if(m){ drawProps(); commit(); } }
+function endDrag(){
+  if(!drag) return;
+  const d = drag; drag=null; guides=[];
+  if(d.m==="box"){ drawAll(); return; }
+  if(d.m==="m" && !d.moved && d.clickId!==undefined && msel.length>1){ msel=[d.clickId]; sel=d.clickId; drawAll(); return; }
+  draw(); if(d.moved){ drawList(); drawProps(); commit(); }
+}
 svg.addEventListener("pointerup", () => { if(!pal) endDrag(); });
 svg.addEventListener("pointercancel", () => { if(!pal) endDrag(); });
 svg.addEventListener("pointerleave", () => { if(!drag) $("pos").textContent="–"; });
 
-$("list").addEventListener("click", ev => { const li=ev.target.closest("li"); if(li) select(+li.dataset.id); });
+$("list").addEventListener("click", ev => {
+  const li=ev.target.closest("li"); if(!li) return;
+  if(ev.shiftKey||ev.ctrlKey||ev.metaKey){ toggleSel(+li.dataset.id); drawAll(); } else { msel=[]; select(+li.dataset.id); }
+});
 
 // ── Palette with drag and drop ─────────────────────────────────────────────
-const PALS = [...PAL1, ...PAL2];
+const PALS = [...PAL1, ...PAL3, ...PAL2];
 const palDef = i => ({...JSON.parse(JSON.stringify(TYPES[PALS[i].t].d)), ...(PALS[i].o||{})});
 // Each tile shows a small drawing of what it inserts, in the preview theme
 function drawPalette(){
@@ -503,17 +646,17 @@ function drawPalette(){
     const d = palDef(i), e = {type:p.t, x:0, y:0, ...d}, pad = 4;
     return `<button data-i="${i}" title="Drag onto the canvas"><svg viewBox="${-pad} ${-pad} ${d.w+2*pad} ${d.h+2*pad}" preserveAspectRatio="xMidYMid meet"><style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>${shape(e)}</svg><span>${esc(p.n)}</span></button>`;
   };
-  $("pal").innerHTML = PAL1.map((p,i)=>tile(p,i)).join("");
-  $("pal2").innerHTML = PAL2.map((p,j)=>tile(p,PAL1.length+j)).join("");
+  let i0 = 0;
+  for(const [list, box] of [[PAL1,"pal"],[PAL3,"pal3"],[PAL2,"pal2"]]){ const base = i0; $(box).innerHTML = list.map((p,j)=>tile(p,base+j)).join(""); i0 += list.length; }
 }
 function newEl(i, x, y){
   const e = {id:nid++, type:PALS[i].t, x, y, ...palDef(i)};
-  S.elements.push(e); sel = e.id; return e;
+  S.elements.push(e); sel = e.id; msel = [e.id]; return e;
 }
 let pal = null;
 const ghost = $("ghost");
 function overSvg(ev){ const r = svg.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom; }
-for(const PALBOX of [$("pal"), $("pal2")]){
+for(const PALBOX of [$("pal"), $("pal3"), $("pal2")]){
 PALBOX.addEventListener("pointerdown", ev => {
   const b = ev.target.closest("button"); if(!b) return;
   pal = {i:+b.dataset.i, sx:ev.clientX, sy:ev.clientY, moved:false, e:null};
@@ -529,7 +672,7 @@ PALBOX.addEventListener("pointermove", ev => {
     if(!pal.e){
       const p = pt(ev);
       pal.e = newEl(pal.i, Math.round(p.x-d.w/2), Math.round(p.y-d.h/2));
-      drag = {m:"m", p, o:{...pal.e}, moved:true};
+      drag = {m:"m", p, o:{...pal.e}, group:[{e:pal.e, x:pal.e.x, y:pal.e.y}], moved:true};
       drawList(); drawProps();
     }
     dragMove(ev);
@@ -555,7 +698,7 @@ PALBOX.addEventListener("pointercancel", () => { if(pal?.e){ S.elements = S.elem
 }
 // ── Property edits ─────────────────────────────────────────────────────────
 $("props").addEventListener("input", ev => {
-  const k = ev.target.dataset.k; if(!k) return;
+  const k = ev.target.dataset.k; if(!k || k==="mrole") return;
   let v = ev.target.value; if(ev.target.dataset.t==="num"){ if(v==="") return; v = +v; }
   const e = cur();
   if(k==="bgop"){ bg.op = Math.max(0,Math.min(1,v)); saveBg(); draw(); return; }
@@ -564,13 +707,15 @@ $("props").addEventListener("input", ev => {
 });
 $("props").addEventListener("change", ev => {
   const k = ev.target.dataset.k; if(!k || k==="bgop") return;
-  commit(); if(k==="style"||k==="elbow_type") drawProps();
+  if(k==="mrole"){ if(ev.target.value){ for(const o of selEls()) o.role = ev.target.value; draw(); commit(); } return; }
+  commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation"].includes(k)) drawProps();
 });
 $("props").addEventListener("click", ev => {
   const id = ev.target.id, e = cur(), L = S.elements;
   if(id==="rot"){ [S.width,S.height]=[S.height,S.width]; drawAll(); commit(); }
   if(id==="measok") applyMeasurement($("measure").value);
   if(id==="bgdel"){ bg=null; saveBg(); drawAll(); }
+  if(msel.length > 1){ if(multiAction(id)){ drawAll(); commit(); } return; }
   if(!e) return;
   const i = L.indexOf(e);
   if(id==="fwd" && i<L.length-1){ L.splice(i,1); L.splice(i+1,0,e); }
@@ -597,24 +742,60 @@ function applyMeasurement(t){
   }
   drawAll(); commit(); note(msg);
 }
-function dup(){ const e=cur(); if(!e) return; const c={...JSON.parse(JSON.stringify(e)),id:nid++,x:e.x+10,y:e.y+10}; S.elements.push(c); sel=c.id; }
-function del(){ S.elements = S.elements.filter(x=>x.id!==sel); sel=null; }
+// Align, distribute and size several elements; returns true if something changed
+function multiAction(id){
+  const els = selEls(); if(els.length < 2) return false;
+  const L = Math.min(...els.map(o=>o.x)), T = Math.min(...els.map(o=>o.y));
+  const Rr = Math.max(...els.map(o=>o.x+o.w)), B = Math.max(...els.map(o=>o.y+o.h));
+  const g = Math.max(0, +($("distgap")?.value) || 0), p = cur();
+  const pack = (ax) => { const k = ax==="x" ? ["x","w"] : ["y","h"]; const a = [...els].sort((m,n)=>m[k[0]]-n[k[0]]); let pos = a[0][k[0]]; for(const o of a){ o[k[0]] = Math.round(pos); pos += o[k[1]] + g; } };
+  const even = (ax) => { const k = ax==="x" ? ["x","w"] : ["y","h"]; const a = [...els].sort((m,n)=>m[k[0]]-n[k[0]]); if(a.length<3 && false) return;
+    const span = (a[a.length-1][k[0]]+a[a.length-1][k[1]]) - a[0][k[0]], sum = a.reduce((t,o)=>t+o[k[1]],0), gp = (span-sum)/(a.length-1); let pos = a[0][k[0]];
+    for(const o of a){ o[k[0]] = Math.round(pos); pos += o[k[1]] + gp; } };
+  switch(id){
+    case "al-l": els.forEach(o=>o.x=L); break;
+    case "al-r": els.forEach(o=>o.x=Rr-o.w); break;
+    case "al-c": els.forEach(o=>o.x=Math.round((L+Rr-o.w)/2)); break;
+    case "al-t": els.forEach(o=>o.y=T); break;
+    case "al-b": els.forEach(o=>o.y=B-o.h); break;
+    case "al-m": els.forEach(o=>o.y=Math.round((T+B-o.h)/2)); break;
+    case "ds-r": pack("x"); break;
+    case "ds-c": pack("y"); break;
+    case "ev-h": even("x"); break;
+    case "ev-v": even("y"); break;
+    case "sz-w": if(p) els.forEach(o=>o.w=p.w); break;
+    case "sz-h": if(p) els.forEach(o=>o.h=p.h); break;
+    case "dup": dup(); break;
+    case "del": del(); break;
+    default: return false;
+  }
+  return true;
+}
+function dup(){
+  const els = selEls(); if(!els.length) return;
+  const ids = els.map(e => { const c={...JSON.parse(JSON.stringify(e)),id:nid++,x:e.x+10,y:e.y+10}; S.elements.push(c); return c.id; });
+  msel = ids; sel = ids[ids.length-1];
+}
+function del(){ const gone = new Set(msel.length ? msel : [sel]); S.elements = S.elements.filter(x=>!gone.has(x.id)); sel=null; msel=[]; }
 
 // ── Clipboard: internal, plus text on the system clipboard (works across tabs) ─
 let clip = null;
 const CLIPTAG = "lcards-mockup-element:";
 function copySel(ev){
-  const e = cur(); if(!e) return false;
-  clip = JSON.parse(JSON.stringify(e));
+  syncSel(); const els = selEls(); if(!els.length) return false;
+  clip = JSON.parse(JSON.stringify(els));
   if(ev?.clipboardData){ ev.clipboardData.setData("text/plain", CLIPTAG+JSON.stringify(clip)); ev.preventDefault(); }
-  note(TYPES[e.type].n+" copied."); return true;
+  note(els.length===1 ? TYPES[els[0].type].n+" copied." : els.length+" elements copied."); return true;
 }
 function pasteEl(src){
-  src = migrate({elements:[src]}).elements[0];
-  if(!src || !TYPES[src.type]) return;
-  const c = {...TYPES[src.type].d, ...JSON.parse(JSON.stringify(src)), id:nid++};
-  c.x = Math.min(S.width-4, c.x+10); c.y = Math.min(S.height-4, c.y+10);
-  S.elements.push(c); sel = c.id; clip = {...c};
+  const list = migrate({elements: Array.isArray(src) ? src : [src]}).elements.filter(o => o && TYPES[o.type]);
+  if(!list.length) return;
+  const made = list.map(o => {
+    const c = {...TYPES[o.type].d, ...JSON.parse(JSON.stringify(o)), id:nid++};
+    c.x = Math.min(S.width-4, c.x+10); c.y = Math.min(S.height-4, c.y+10);
+    S.elements.push(c); return c;
+  });
+  msel = made.map(c=>c.id); sel = msel[msel.length-1]; clip = JSON.parse(JSON.stringify(made));
   drawAll(); commit();
 }
 const busy = t => t?.closest?.("input,textarea,select") || $("dlg").classList.contains("on") || $("cmpdlg").classList.contains("on");
@@ -634,12 +815,13 @@ document.addEventListener("keydown", ev => {
   const c = ev.ctrlKey||ev.metaKey, e = cur(), k = ev.key.toLowerCase();
   if(c && k==="z" && !ev.shiftKey){ ev.preventDefault(); doUndo(); return; }
   if(c && (k==="y" || (k==="z"&&ev.shiftKey))){ ev.preventDefault(); doRedo(); return; }
+  if(c && k==="a"){ ev.preventDefault(); msel = S.elements.map(o=>o.id); sel = msel.length ? msel[msel.length-1] : null; drawAll(); return; }
   if(!e) return;
   if(c && k==="d"){ ev.preventDefault(); dup(); drawAll(); commit(); return; }
   if(ev.key==="Delete"||ev.key==="Backspace"){ ev.preventDefault(); del(); drawAll(); commit(); return; }
-  if(ev.key==="Escape"){ select(null); return; }
+  if(ev.key==="Escape"){ msel=[]; select(null); return; }
   const st = ev.shiftKey?10:1, mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[ev.key];
-  if(mv){ ev.preventDefault(); if(ev.altKey){ e.w=Math.max(4,e.w+mv[0]); e.h=Math.max(4,e.h+mv[1]); } else { e.x+=mv[0]; e.y+=mv[1]; } draw(); drawProps(); commit(); }
+  if(mv){ ev.preventDefault(); syncSel(); for(const o of selEls()){ if(ev.altKey){ o.w=Math.max(4,o.w+mv[0]); o.h=Math.max(4,o.h+mv[1]); } else { o.x+=mv[0]; o.y+=mv[1]; } } draw(); drawProps(); commit(); }
 });
 function doUndo(){ if(hi>0){ hi--; restore(hist[hi]); } }
 function doRedo(){ if(hi<hist.length-1){ hi++; restore(hist[hi]); } }
@@ -655,7 +837,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.5",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.6",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -665,7 +847,11 @@ function plan(){
    "# role = theme role (--lcars-ui-* / --lcars-card-*-color); text on a surface uses its -text partner variable.",
    "# elbow = custom:lcards-elbow: elbow_type = elbow.type, style simple|segmented; bw/bh/ro/ri = bar_width, bar_height,",
    "#   outer_curve, inner_curve (segmented: of the outer segment); gap, inner_bw, inner_bh, inner_role = segments.gap and inner_segment.",
-   "# button shape: round | round-left | round-right | square. align: left | center | right.",
+   "# bar: orientation horizontal|vertical; ends square|round|round-start|round-end|slant-start|slant-end|parallelogram (slant px);",
+   "#   segments = weights along the bar with gap, seg_roles cycled; style segmented = a strip along one side (inner_side,",
+   "#   inner_th thickness, inner_gap, inner_segments, inner_role), drawn inside the bar's box.",
+   "# button shape: round | round-left | round-right | square. align: left | center | right; valign: top | middle | bottom",
+   "#   (together they give the LCARdS text position, e.g. bottom-right).",
    "# table: rows = lines, cells separated by |; columns = widths in px, * shares the rest.",
    JSON.stringify(obj, null, 1)
   ].join("\n");
@@ -728,7 +914,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.5, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.6, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
