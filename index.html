@@ -718,7 +718,15 @@ ${body}
 }
 const fileName = () => (String(S.view||"sketch").replace(/[^A-Za-z0-9 _.-]+/g,"").trim().replace(/\s+/g,"_") || "sketch") + ".svg";
 $("svgexp").onclick = () => dialog("svg");
-$("dlgdl").onclick = () => {
+// Inside the Claude artifact viewer downloads go through its "downloads" capability; elsewhere a plain link
+let dlCap = null;
+try{ window.claude?.use?.("downloads").then(d => { dlCap = d; }).catch(() => {}); }catch(e){}
+$("dlgdl").onclick = async () => {
+  if(dlCap){
+    try{ await dlCap.save({filename:fileName(), data:$("dlgx").value}); $("dlgp").textContent = "Saved as " + fileName() + "."; }
+    catch(e){ $("dlgp").textContent = e?.code==="declined" ? "Download cancelled." : e?.code==="rate_limited" ? "A save prompt is already open – try again in a moment." : "Download is not available here – use Copy SVG instead."; }
+    return;
+  }
   try{
     const u = URL.createObjectURL(new Blob([$("dlgx").value], {type:"image/svg+xml"}));
     const a = document.createElement("a"); a.href = u; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove();

@@ -73,7 +73,7 @@ Each browser keeps its own sketch (browser storage). A sketch drawn on the PC do
 - Colours by theme role (`ui-primary` … `card-bottom`), previewed in the 21 HA-LCARS themes: pick one in the top bar or step through them with ◀ ▶, and **Compare** shows the sketch in all of them side by side.
 - Undo/redo, Ctrl+C / Ctrl+V / Ctrl+X, duplicate, layers.
 - A trace image (photo or screenshot) under the sketch.
-- **Export SVG**: the sketch as a picture in the current preview theme, without outlines and trace image. Copy the SVG text, or download it as a `.svg` file where the page allows downloads (opened as a file, from Home Assistant or GitHub Pages). Text uses the Antonio font where the viewer has it installed.
+- **Export SVG**: the sketch as a picture in the current preview theme, without outlines and trace image. Copy the SVG text, or download it as a `.svg` file. Text uses the Antonio font where the viewer has it installed.
 - Load a plan back to keep drawing on it.
 
 The sketch is kept only in the browser that drew it. The copied plan is what lasts.
