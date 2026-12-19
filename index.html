@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.9 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.10 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.9</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.10</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -635,8 +635,34 @@ function edges(ax, skip, lead){
     const a = ax==="x" ? o.x : o.y, b = a + (ax==="x" ? o.w : o.h);
     v.push(a, b);
     if(gp) v.push(lead ? b+gp : a-gp);
+    for(const t of innerLines(o, ax)){ v.push(t); if(gp) v.push(lead ? t+gp : t-gp); }
   }
   return v;
+}
+// Inner edges worth snapping to: where an elbow's bars end, the gap and the inner elbow of a
+// segmented one; a bar's segment ends and the edge of its strip
+function innerLines(o, ax){
+  const out = [];
+  if(o.type==="elbow"){
+    const t = o.elbow_type||"header-left", top = t.startsWith("header"), seg = segOK(o), g = Math.max(0,+o.gap||0);
+    const cuts = (th, ith) => { const r = [th]; if(seg){ r.push(th+g, th+g+ith); } return r; };
+    if(ax==="x" && !t.endsWith("-open")){
+      const xs = cuts(Math.min(o.bw,o.w), o.inner_bw);
+      const left = t.endsWith("left") || t.endsWith("contained"), right = t.endsWith("right") || t.endsWith("contained");
+      if(left) for(const d of xs) out.push(o.x+d);
+      if(right) for(const d of xs) out.push(o.x+o.w-d);
+    }
+    if(ax==="y") for(const d of cuts(Math.min(o.bh,o.h), o.inner_bh)) out.push(top ? o.y+d : o.y+o.h-d);
+  } else if(o.type==="bar"){
+    const hz = o.orientation!=="vertical", g = Math.max(0,+o.gap||0), L = hz ? o.w : o.h;
+    if((ax==="x")===hz){ const base = hz ? o.x : o.y; for(const [u,l] of segs(0,L,o.segments,g)){ out.push(base+u, base+u+l); } }
+    else if(barStrip(o)){
+      const T = hz ? o.h : o.w, it = Math.max(1,Math.min(+o.inner_th||0,T-2)), ig = Math.max(0,+o.inner_gap||0), base = hz ? o.y : o.x;
+      const atStart = o.inner_side==="top"||o.inner_side==="left";
+      if(atStart) out.push(base+it, base+it+ig); else out.push(base+T-it, base+T-it-ig);
+    }
+  }
+  return out;
 }
 function snapOne(val, list){
   if(noSnap) return null;
@@ -953,7 +979,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.9",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.10",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1034,7 +1060,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.9, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.10, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>

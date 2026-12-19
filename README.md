@@ -74,7 +74,7 @@ Each browser keeps its own sketch (browser storage). A sketch drawn on the PC do
 - Bar segments without typing numbers: set how many, then drag the orange handle in each gap to change the widths; the strip is "continuous" or "split like the bar"; segment colours are "all the same" or "alternate with a second colour".
 - **Several elements at once**: Shift+click, a box dragged on empty canvas, or Ctrl+A; move them together, align (left, centre, right, top, middle, bottom), distribute in a row or column with a fixed gap or evenly, make them the same width or height, set one colour role for all; copy and paste keep the group.
 - Elbow curves can be dragged on the canvas (orange handles for the outer and inner curve). Text on buttons, text and values aligns horizontally and vertically (top, middle, bottom).
-- Drag elements from the palette; snapping to a grid, to the edges of other elements and to a fixed gap (4–10 px); hold Alt to place freely.
+- Drag elements from the palette; snapping to a grid, to the edges of other elements (also the inner edges of elbows, the inner elbow of a segmented one, bar segments and strips) and to a fixed gap (4–10 px); hold Alt to place freely.
 - Colours by theme role (`ui-primary` … `card-bottom`), previewed in the 21 HA-LCARS themes: pick one in the top bar or step through them with ◀ ▶, and **Compare** shows the sketch in all of them side by side.
 - Undo/redo, Ctrl+C / Ctrl+V / Ctrl+X, duplicate, layers.
 - A trace image (photo or screenshot) under the sketch.
