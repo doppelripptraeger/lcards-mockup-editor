@@ -1,6 +1,6 @@
 # LCARdS Mockup Editor
 
-A sketch tool for [LCARdS](https://github.com/snootched/LCARdS) views in Home Assistant. Draw the screen instead of describing it: place elbows, bars, buttons, text, values, tables, sliders and placeholder areas on a canvas the size of your target device, then copy a **layout plan**: a short text with every position, size and theme role. Paste the plan into a chat with an AI assistant (for example Claude with the LCARdS skill) and have it build the real `custom:lcards-layout-view`.
+This is a sketch tool to design dashboard views in Home Assistant that use the wonderful [LCARdS – LCARS Card System for Home Assistant](https://github.com/snootched/LCARdS). Draw the screen instead of describing it: place elbows, bars, buttons, text, values, tables, sliders and placeholder areas on a canvas the size of your target device, then copy a **layout plan**: a short text with every position, size and theme role. Paste the plan into a chat with an AI assistant (for example Claude with the LCARdS skill) and have it build the real `custom:lcards-layout-view`.
 
 An unofficial community tool, not part of LCARdS.
 
