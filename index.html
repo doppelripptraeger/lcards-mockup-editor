@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.13 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.14 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.13</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.14</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -972,13 +972,19 @@ const busy = t => t?.closest?.("input,textarea,select") || $("dlg").classList.co
 document.addEventListener("copy", ev => { if(!busy(ev.target)) copySel(ev); });
 document.addEventListener("cut", ev => { if(!busy(ev.target) && copySel(ev)){ del(); drawAll(); commit(); } });
 document.addEventListener("paste", ev => {
+  // An image is always taken as the trace image, wherever the focus is (a text field cannot use it);
+  // some browsers offer it as an item, others only as a file
+  const cd = ev.clipboardData;
+  const item = [...(cd?.items||[])].find(i => i.kind==="file" && /^image\//.test(i.type));
+  const file = (item && item.getAsFile()) || [...(cd?.files||[])].find(f => /^image\//.test(f.type));
+  if(file && !$("dlg").classList.contains("on")){ ev.preventDefault(); loadTrace(file); return; }
   if(busy(ev.target)) return;
-  const img = [...(ev.clipboardData?.items||[])].find(i => i.kind==="file" && i.type.startsWith("image/"));
-  if(img){ ev.preventDefault(); loadTrace(img.getAsFile()); return; }
+  if(cd && ![...(cd.types||[])].length) note("The clipboard held nothing this page can read.");
   const t = ev.clipboardData?.getData("text/plain") || "";
   let src = clip;
   if(t.startsWith(CLIPTAG)){ try{ src = JSON.parse(t.slice(CLIPTAG.length)); }catch(e){} }
   if(src){ ev.preventDefault(); pasteEl(src); }
+  else if(cd && ![...(cd.types||[])].some(t => /^image\//.test(t))) note("No image on the clipboard – copy the picture itself (not the file), or drop the file on the canvas.");
 });
 
 // ── Keyboard ───────────────────────────────────────────────────────────────
@@ -1015,7 +1021,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.13",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.14",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1103,7 +1109,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.13, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.14, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
