@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.31 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.32 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -35,7 +35,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.31</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.32</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -146,7 +146,8 @@ footer b{color:var(--ink);font-weight:400}
 </div></div>
 <div id="dlg" role="dialog" aria-modal="true"><div>
   <h2 id="dlgt"></h2><p id="dlgp"></p>
-  <input id="dlgin" type="text" hidden style="font-size:22px;margin:6px 0 10px">
+  <div id="dlgver" hidden style="margin:6px 0 10px"><div style="display:flex;gap:6px"><input id="dlgin" type="text" style="font-size:22px"><button class="g" id="dlgup" style="flex:none" title="Raise the version by 0.1">+0.1</button></div>
+    <div style="margin-top:10px;font-size:13px;color:#93E1FF">FILE NAME</div><div id="dlgfn" style="font-size:22px;color:#93E1FF;word-break:break-all"></div></div>
   <textarea id="dlgx" spellcheck="false"></textarea>
   <input type="file" id="dlgfile" accept=".txt,.json,text/plain,application/json" hidden>
   <div class="row"><button id="dlgok"></button><button class="b" id="dlgdl" hidden>Download .svg</button><button class="g" id="dlgopen" hidden>Open file …</button><button class="g" id="dlgno">Close</button></div>
@@ -1321,7 +1322,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.31",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.32",
     view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1352,10 +1353,11 @@ let dlgMode = null;
 function dialog(mode){
   dlgMode = mode; $("dlg").classList.add("on");
   $("dlgdl").hidden = mode!=="svg"; $("dlgopen").hidden = mode!=="imp";
-  $("dlgin").hidden = mode!=="ver"; $("dlgx").hidden = mode==="ver";
+  $("dlgver").hidden = mode!=="ver"; $("dlgx").hidden = mode==="ver";
   if(mode==="ver"){
-    $("dlgt").textContent="Version"; $("dlgp").textContent="Give this view a version before saving, for example 1.0. It goes into the file name and into the plan; “+0.1” under View raises it later.";
-    $("dlgin").value="1.0"; $("dlgok").textContent="Save";
+    $("dlgt").textContent = saveKind==="svg" ? "Save SVG" : "Save plan";
+    $("dlgp").textContent="Check the version before saving. It goes into the file name and into the plan.";
+    $("dlgin").value = S.version || "1.0"; $("dlgok").textContent="Save"; showFileName();
     setTimeout(()=>{ $("dlgin").focus(); $("dlgin").select(); },0); return;
   }
   if(mode==="svg"){
@@ -1374,6 +1376,8 @@ $("exp").onclick = () => dialog("exp");
 $("load").onclick = () => dialog("imp");
 $("dlgno").onclick = () => { $("dlg").classList.remove("on"); afterVersion = null; };
 $("dlgin").addEventListener("keydown", ev => { if(ev.key==="Enter") $("dlgok").click(); });
+$("dlgin").addEventListener("input", showFileName);
+$("dlgup").onclick = () => { $("dlgin").value = bumpVersion($("dlgin").value.trim()); showFileName(); $("dlgin").focus(); };
 $("dlgopen").onclick = () => $("dlgfile").click();
 $("dlgfile").onchange = ev => { const f = ev.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = () => { $("dlgx").value = r.result; $("dlgok").click(); }; r.readAsText(f); ev.target.value = ""; };
 $("dlgok").onclick = async () => {
@@ -1447,7 +1451,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.31, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.32, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
@@ -1458,8 +1462,8 @@ ${body}
   } finally { exporting = false; }
 }
 // File names from the view name and its version, e.g. BJ40_Main_v1.0.svg / BJ40_Main_v1.0_plan.txt
-const baseName = () => (String(S.view||"sketch").replace(/[^A-Za-z0-9 _.-]+/g,"").trim().replace(/\s+/g,"_") || "sketch")
-  + (S.version ? "_v" + String(S.version).replace(/^v/i,"").replace(/[^A-Za-z0-9._-]+/g,"") : "");
+const baseName = (v = S.version) => (String(S.view||"sketch").replace(/[^A-Za-z0-9 _.-]+/g,"").trim().replace(/\s+/g,"_") || "sketch")
+  + (v ? "_v" + String(v).replace(/^v/i,"").replace(/[^A-Za-z0-9._-]+/g,"") : "");
 const fileName = () => baseName() + ".svg";
 const planName = () => baseName() + "_plan.txt";
 function bumpVersion(v){
@@ -1480,13 +1484,11 @@ async function saveFile(name, data, mime){
     return "Download started as " + name + ". If nothing arrives, this page blocks downloads: copy the text instead.";
   } catch(e){ return "Downloads are blocked here – copy the text instead."; }
 }
-// Ask for a version (once) before a file is saved
-let afterVersion = null;
-function withVersion(then){
-  if(S.version){ then(); return; }
-  afterVersion = then; dialog("ver");
-}
-function savePlanFile(){ withVersion(async () => { const m = await saveFile(planName(), plan(), "text/plain"); note(m); }); }
+// Before every save: confirm the version, with the complete file name shown live
+let afterVersion = null, saveKind = "plan";
+function showFileName(){ const v = $("dlgin").value.trim().replace(/^v/i,""); $("dlgfn").textContent = baseName(v) + (saveKind==="svg" ? ".svg" : "_plan.txt"); }
+function withVersion(then, kind){ saveKind = kind; afterVersion = then; dialog("ver"); }
+function savePlanFile(){ withVersion(async () => { const m = await saveFile(planName(), plan(), "text/plain"); note(m); }, "plan"); }
 $("savep").onclick = savePlanFile;
 $("svgexp").onclick = () => dialog("svg");
 // Inside the Claude artifact viewer downloads go through its "downloads" capability; elsewhere a plain link
@@ -1495,7 +1497,7 @@ try{ window.claude?.use?.("downloads").then(d => { dlCap = d; }).catch(() => {})
 $("dlgdl").onclick = () => withVersion(async () => {
   if(dlgMode!=="svg") dialog("svg");
   $("dlgp").textContent = await saveFile(fileName(), exportSvg(), "image/svg+xml");
-});
+}, "svg");
 
 // ── Theme switcher and comparison ──────────────────────────────────────────
 const TN = Object.keys(THEMES);
