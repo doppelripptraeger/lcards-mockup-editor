@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.16 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.17 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.16</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.17</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -72,6 +72,13 @@ aside h3{margin:6px 0 8px;font-size:15px;color:var(--acc);text-transform:upperca
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
 .row button{flex:1}
 textarea{min-height:90px;resize:vertical;font-size:15px}
+.f h4{grid-column:1/-1;margin:12px 0 0;padding-bottom:3px;font-size:14px;font-weight:600;color:var(--acc);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+.rp,#rpop button{display:flex;align-items:center;gap:8px;width:100%;background:#000;border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-height:36px;color:var(--ink);font-size:16px;text-transform:none;letter-spacing:0;text-align:left}
+.rp span,#rpop span{flex:1}.rp b{font-weight:400;color:var(--mut)}
+.rp i,#rpop i{display:inline-block;width:30px;height:16px;border-radius:3px;flex:none}
+#rpop{position:fixed;z-index:20;display:none;max-height:340px;overflow:auto;padding:4px;background:#11141b;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px #000a}
+#rpop.on{display:grid;gap:2px}#rpop button{border-color:transparent;background:transparent}
+#rpop button:hover,#rpop button.cur{background:#1b2232;border-color:#2b3550}
 /* The measured size: same fixed light blue as the measurement view (#93E1FF = --lcards-blue-light), larger */
 #p_width,#p_height{color:#93E1FF;font-size:26px;font-weight:600;padding:4px 8px;border-color:#93E1FF80;letter-spacing:.02em}
 label[for=p_width],label[for=p_height]{color:#93E1FF}
@@ -224,31 +231,38 @@ const innerRo = e => e.inner_ro!=="" && e.inner_ro!=null ? Math.max(0,+e.inner_r
 const innerRi = e => { if(e.inner_ri!=="" && e.inner_ri!=null) return Math.max(0,+e.inner_ri); const ro = innerRo(e), bar = Math.min(e.inner_bw, e.inner_bh); return ro > bar ? ro - bar : ro/2; };
 const FIELDS = {
  elbow:[["elbow_type","Type (elbow.type)","sel",ELBOW_TYPES.map(t=>[t,t])],["style","Style","sel",[["simple","simple"],["segmented","segmented (double)"]]],
-   ["bw","Side bar width (bar_width)","num"],["bh","Top/bottom bar (bar_height)","num"],["ro","Outer curve","num"],["ri","Inner curve","num"],
-   ["gap","Gap to inner elbow","num",null,segOK],["inner_bw","Inner bar_width","num",null,segOK],["inner_bh","Inner bar_height","num",null,segOK],["inner_role","Inner colour (role)","sel",ROLES,segOK],
-   ["inner_ro","Inner elbow: outer curve (empty = auto)","num",null,segOK],["inner_ri","Inner elbow: inner curve (empty = auto)","num",null,segOK],
-   ["label","Label in the side bar","txt"],["size","Font size","num"]],
- bar:[["orientation","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],
+   ["_h1",e=>segOK(e)?"Outer elbow":"Elbow","head"],
+   ["role","Colour (role)","sel",ROLES],["bw","Side bar width (bar_width)","num"],["bh","Top/bottom bar (bar_height)","num"],["ro","Outer curve","num"],["ri","Inner curve","num"],
+   ["_h2","Inner elbow","head",null,segOK],
+   ["gap","Gap to the outer elbow","num",null,segOK],["inner_role","Colour (role)","sel",ROLES,segOK],["inner_bw","Side bar width","num",null,segOK],["inner_bh","Top/bottom bar","num",null,segOK],
+   ["inner_ro","Outer curve (empty = auto)","num",null,segOK],["inner_ri","Inner curve (empty = auto)","num",null,segOK],
+   ["_h3","Label","head"],["label","Label in the side bar","txt"],["size","Font size","num"]],
+ bar:[["_h1","Bar","head"],["role","Colour (role)","sel",ROLES],["orientation","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],
    ["ends","Ends","sel",[["square","square"],["round","round both"],["round-start","round start (left/top)"],["round-end","round end (right/bottom)"],["slant-start","slanted start"],["slant-end","slanted end"],["parallelogram","parallelogram (every segment)"]]],
    ["slant","Slant (px)","num",null,e=>/slant|parallelogram/.test(e.ends)],
    ["segcount","Segments (drag the orange handles to change widths)","num",null,null,e=>nSegs(e.segments)||1,(e,v)=>{ const n=Math.max(1,Math.min(40,Math.round(v))); if(n!==(nSegs(e.segments)||1)) e.segments = Array(n).fill(1).join(" "); }],
    ["gap","Gap between segments","num",null,e=>nSegs(e.segments)>1||(barStrip(e)&&nSegs(stripW(e))>1)],
    ["segmode","Segment colours","sel",null,e=>nSegs(e.segments)>1,e=>segMode(e),(e,v)=>{ if(v==="same") e.seg_roles=""; else if(v==="alternate") e.seg_roles = e.role+" "+(e.role2||"ui-tertiary"); }],
    ["role2","Second colour","sel",ROLES,e=>nSegs(e.segments)>1&&segMode(e)==="alternate",e=>segRoles(e)[1]||"ui-tertiary",(e,v)=>{ e.role2=v; e.seg_roles = e.role+" "+v; }],
-   ["style","Style","sel",[["simple","simple"],["segmented","with strip (double)"]]],
-   ["inner_side","Strip side","sel",[["bottom","below"],["top","above"],["left","left"],["right","right"]],barStrip],
-   ["inner_th","Strip thickness","num",null,barStrip],["inner_gap","Gap to strip","num",null,barStrip],
-   ["stripmode","Strip","sel",null,barStrip,e=>stripMode(e),(e,v)=>{ if(v==="continuous") e.inner_segments="1"; else if(v==="same") e.inner_segments="same"; }],["inner_role","Strip colour (role)","sel",ROLES,barStrip]],
+   ["_h2","Strip","head"],
+   ["style","Strip","sel",[["simple","none"],["segmented","with strip (double line)"]]],
+   ["inner_role","Colour (role)","sel",ROLES,barStrip],["inner_side","Side","sel",[["bottom","below"],["top","above"],["left","left"],["right","right"]],barStrip],
+   ["inner_th","Thickness","num",null,barStrip],["inner_gap","Gap to the bar","num",null,barStrip],
+   ["stripmode","Split","sel",null,barStrip,e=>stripMode(e),(e,v)=>{ if(v==="continuous") e.inner_segments="1"; else if(v==="same") e.inner_segments="same"; }]],
  button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["square","square"]]],["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
  text:[["label","Text","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  value:[["label","Sample value","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  table:[["rows","Content (lines, cells separated by |)","area"],["columns","Column widths (px or *)","txt"],["size","Font size","num"]],
  slider:[["track","Look (style.track.type)","sel",[["gauge","gauge (fill bar)"],["pills","pills (level segments)"]]],["direction","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],["value","Sample position %","num"],
-   ["count","Pills (segments.count)","num",null,isPills],["gap","Gap between pills","num",null,isPills],["radius","Pill corner radius","num",null,isPills],
-   ["end_role","Gradient end colour (role)","sel",[["","– same as colour –"],...ROLES],isPills],["unfilled","Unlit opacity 0–1","num",null,isPills],
+   ["role",e=>isPills(e)?"Colour, first pill (role)":"Colour (role)","sel",ROLES],
+   ["_h1","Pills","head",null,isPills],
+   ["count","Number of pills","num",null,isPills],["gap","Gap between pills","num",null,isPills],["radius","Pill corner radius","num",null,isPills],
+   ["end_role","Colour, last pill (role)","sel",[["","– same as the first –"],...ROLES],isPills],["unfilled","Unlit opacity 0–1","num",null,isPills],
+   ["_h2","Scale","head",null,isGauge],
    ["scale_min","Scale from","num",null,isGauge],["scale_max","Scale to","num",null,isGauge],["major","Big tick every","num",null,isGauge],["minor","Small tick every","num",null,isGauge],
    ["show_labels","Numbers","sel",[["yes","show"],["no","hide"]],isGauge],["ticks_role","Tick colour (role)","sel",ROLES,isGauge],
    ["fill","Fill bar","sel",[["yes","yes"],["no","no"]],isGauge],["pointer","Indicator","sel",[["none","none"],["triangle","triangle"]],isGauge],["pointer_role","Indicator colour (role)","sel",ROLES,e=>isGauge(e)&&e.pointer!=="none"],
+   ["_h3","Caps","head"],
    ["cap_start","Cap at start (px, 0 = none)","num"],["cap_end","Cap at end (px, 0 = none)","num"],["cap_role","Cap colour (role)","sel",ROLES,hasCaps],["corner","Outer corner radius","num",null,hasCaps]],
  area:[["label","Name / content","txt"],["size","Font size","num"]]
 };
@@ -591,12 +605,44 @@ function drawList(){
 function field([k,l,t,opts], v, e){
   const fid = "p_"+k;
   if(typeof opts==="function") opts = opts(e);
+  if(typeof l==="function") l = l(e);
+  if(t==="head") return `<h4>${esc(l)}</h4>`;
+  if(t==="sel" && opts && opts.some(o => o[0]==="ui-primary")){
+    const cur_ = opts.find(o => o[0]===v) || opts[0];
+    return `<div class="w"><label for="${fid}">${esc(l)}</label><button type="button" class="rp" id="${fid}" data-k="${k}" data-t="role" value="${esc(cur_[0])}" data-o="${esc(JSON.stringify(opts))}">${swatch(cur_[0])}<span>${esc(cur_[1])}</span><b>▾</b></button></div>`;
+  }
   let inp;
   if(t==="sel") inp = `<select id="${fid}" data-k="${k}" data-t="${t}">${opts.map(([a,b])=>`<option value="${esc(a)}"${a===v?" selected":""}>${esc(b)}</option>`).join("")}</select>`;
   else if(t==="area") inp = `<textarea id="${fid}" data-k="${k}" data-t="${t}">${esc(v)}</textarea>`;
   else inp = `<input id="${fid}" data-k="${k}" data-t="${t}" ${t==="num"?'type="number" inputmode="numeric"':'type="text"'} value="${esc(v)}">`;
   return `<div class="${t==="num"?"":"w"}"><label for="${fid}">${esc(l)}</label>${inp}</div>`;
 }
+// Colour swatch for a role in the current preview theme
+function swatch(r){
+  if(r==="") return `<i style="border:1px dashed #666"></i>`;
+  if(r==="none") return `<i style="border:1px solid #666;background:linear-gradient(135deg,transparent 45%,#c44 45%,#c44 55%,transparent 55%)"></i>`;
+  return `<i style="background:${r==="black"?"#000":col(r)};${r==="black"?"border:1px solid #666":""}"></i>`;
+}
+// Role picker: a list with colour bars (a native select cannot show colours)
+const rpop = document.createElement("div"); rpop.id = "rpop"; rpop.setAttribute("role","listbox"); document.body.appendChild(rpop);
+let rpFor = null;
+function openPicker(btn){
+  rpFor = btn; const opts = JSON.parse(btn.dataset.o), v = btn.value;
+  rpop.innerHTML = opts.map(([val,lab]) => `<button type="button" role="option" data-v="${esc(val)}" class="${val===v?"cur":""}">${swatch(val)}<span>${esc(lab)}</span></button>`).join("");
+  const r = btn.getBoundingClientRect(), h = Math.min(340, opts.length*38+10), below = innerHeight - r.bottom > h;
+  Object.assign(rpop.style, {left: r.left+"px", width: r.width+"px", top: (below ? r.bottom+2 : Math.max(4, r.top-h-2))+"px"});
+  rpop.classList.add("on"); rpop.querySelector(".cur")?.scrollIntoView({block:"nearest"});
+}
+function closePicker(){ rpop.classList.remove("on"); rpFor = null; }
+rpop.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if(!b || !rpFor) return;
+  const btn = rpFor, opts = JSON.parse(btn.dataset.o), o = opts.find(x => x[0]===b.dataset.v);
+  btn.value = b.dataset.v; btn.innerHTML = `${swatch(o[0])}<span>${esc(o[1])}</span><b>▾</b>`;
+  closePicker();
+  btn.dispatchEvent(new Event("input", {bubbles:true})); btn.dispatchEvent(new Event("change", {bubbles:true}));
+});
+document.addEventListener("pointerdown", ev => { if(rpop.classList.contains("on") && !ev.target.closest("#rpop") && !ev.target.closest(".rp")) closePicker(); }, true);
+document.addEventListener("keydown", ev => { if(ev.key==="Escape" && rpop.classList.contains("on")){ closePicker(); ev.stopPropagation(); } }, true);
 function drawProps(){
   syncSel();
   const e = cur(), P = $("props");
@@ -643,7 +689,7 @@ function drawProps(){
   const role = ["role", isText ? "Text colour (role)" : "Colour (role)", "sel", ROLES];
   P.innerHTML = `<h3>${esc(TYPES[e.type].n)}</h3><div class="f">`+
     field(["x","X","num"],e.x)+field(["y","Y","num"],e.y)+field(["w","Width","num"],e.w)+field(["h","Height","num"],e.h)+
-    field(role,e.role)+FIELDS[e.type].filter(f=>!f[4]||f[4](e)).map(f=>field(f.length>3&&f[3]===null&&{segmode:1,stripmode:1}[f[0]] ? [f[0],f[1],f[2],f[0]==="segmode"?SEGMODES:STRIPMODES] : f, f[5] ? f[5](e) : e[f[0]], e)).join("")+COMMON_TAIL.map(f=>field(f,e[f[0]]??"")).join("")+
+    (FIELDS[e.type].some(f=>f[0]==="role") ? "" : field(role,e.role,e))+FIELDS[e.type].filter(f=>!f[4]||f[4](e)).map(f=>field(f.length>3&&f[3]===null&&{segmode:1,stripmode:1}[f[0]] ? [f[0],f[1],f[2],f[0]==="segmode"?SEGMODES:STRIPMODES] : f, f[5] ? f[5](e) : e[f[0]], e)).join("")+COMMON_TAIL.map(f=>field(f,e[f[0]]??"")).join("")+
     `</div>${e.type==="bar" && S.elements.some(o=>o.type==="elbow"&&segOK(o)) ? `<div class="row"><button class="g" id="match">Match nearest segmented elbow</button></div><p class="hint">Takes thickness, gap, strip and colours from the closest segmented elbow and lines the bar up with its arm (or its side bar, if the bar is upright).</p>` : ""}
     <div class="row"><button class="g" id="fwd">Bring forward</button><button class="g" id="bwd">Send back</button></div>
     <div class="row"><button class="g" id="dup">Duplicate</button><button class="g" id="del">Delete</button></div>
@@ -905,6 +951,7 @@ $("props").addEventListener("change", ev => {
   commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation","track","segcount","segmode","stripmode","pointer","cap_start","cap_end"].includes(k)) drawProps();
 });
 $("props").addEventListener("click", ev => {
+  const rp = ev.target.closest(".rp"); if(rp){ rpFor===rp ? closePicker() : openPicker(rp); return; }
   const id = ev.target.id, e = cur(), L = S.elements;
   if(id==="rot"){ [S.width,S.height]=[S.height,S.width]; drawAll(); commit(); }
   if(id==="measok") applyMeasurement($("measure").value);
@@ -1061,7 +1108,7 @@ new ResizeObserver(() => { if($("zoom").value==="fit") draw(); }).observe(stage)
 function plan(){
   const keep = e => {
     const o = {type:e.type, x:e.x, y:e.y, w:e.w, h:e.h, role:e.role};
-    for(const f of FIELDS[e.type]) if(!f[6] && (!f[4] || f[4](e))) o[f[0]] = e[f[0]];
+    for(const f of FIELDS[e.type]) if(!f[6] && f[2]!=="head" && (!f[4] || f[4](e))) o[f[0]] = e[f[0]];
     for(const k of ["inner_ro","inner_ri"]) if(o[k]==="" || o[k]==null) delete o[k];
     if(e.type==="bar"){
       o.segments = String(e.segments||"1").trim() || "1";
@@ -1071,7 +1118,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.16",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.17",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1178,7 +1225,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.16, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.17, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
