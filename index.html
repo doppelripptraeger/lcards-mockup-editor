@@ -42,7 +42,7 @@ header select{width:auto}
   <label style="display:flex;gap:6px;align-items:center;font-size:15px"><input type="checkbox" id="outl" checked style="width:auto">Outlines</label>
   <span class="sp"></span>
   <span style="display:flex;gap:4px;align-items:center"><button class="g" id="thPrev" title="Previous theme" aria-label="Previous theme">◀</button><select id="theme" aria-label="Preview theme"></select><button class="g" id="thNext" title="Next theme" aria-label="Next theme">▶</button><button class="g" id="cmp">Compare</button></span>
-  <button class="g" id="bgbtn" title="Choose a file, paste an image with Ctrl+V or drop one on the canvas">Trace image</button>
+  <button class="g" id="bgbtn" title="Choose a file, paste an image with Ctrl+V or drop one on the canvas">Background / trace image</button>
   <input type="file" id="bgfile" accept="image/*" hidden>
   <button class="g" id="load">Load plan</button>
   <button class="g" id="neu">New</button>
@@ -623,7 +623,7 @@ function drawProps(){
       <h3>Paste measurement</h3>
       <div class="f"><div class="w"><label for="measure">Text from measure_screen (VIEW line or the top block)</label><textarea id="measure" style="min-height:60px" placeholder="1143 × 626 · FONT SCALE 130 %"></textarea></div></div>
       <div class="row"><button class="g" id="measok">Apply size</button></div>
-      ${bg?.src?(()=>{ const b = bgBox(); return `<h3>Trace image</h3>
+      ${bg?.src?(()=>{ const b = bgBox(); return `<h3>Background / trace image</h3>
         <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);text-transform:none;margin-bottom:8px"><input type="checkbox" id="bgedit" style="width:auto" ${bgEdit?"checked":""}>Move / resize image (drag it, corners keep the shape, Shift = free)</label>
         <div class="f">${field(["bgx","X","num"],b.x)}${field(["bgy","Y","num"],b.y)}${field(["bgw","Width","num"],b.w)}${field(["bgh","Height","num"],b.h)}${field(["bgop","Opacity 0–1","num"],bg.op)}</div>
         <div class="row"><button class="g" id="bgorig">Original size</button><button class="g" id="bgfit">Fit</button><button class="g" id="bgstretch">Stretch</button></div>
