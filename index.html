@@ -210,7 +210,7 @@ const FIELDS = {
    ["style","Style","sel",[["simple","simple"],["segmented","with strip (double)"]]],
    ["inner_side","Strip side","sel",[["bottom","below"],["top","above"],["left","left"],["right","right"]],barStrip],
    ["inner_th","Strip thickness","num",null,barStrip],["inner_gap","Gap to strip","num",null,barStrip],
-   ["inner_segments","Strip segments (weights, 1 = continuous)","txt",null,barStrip],["inner_role","Strip colour (role)","sel",ROLES,barStrip]],
+   ["inner_segments","Strip segments (1 = continuous, same = like the bar)","txt",null,barStrip],["inner_role","Strip colour (role)","sel",ROLES,barStrip]],
  button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["square","square"]]],["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
  text:[["label","Text","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  value:[["label","Sample value","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
@@ -397,7 +397,8 @@ function barSvg(e, c){
   const eOf = en==="round"||en==="round-end" ? "round" : en==="slant-end" ? "slant" : "square";
   const g = Math.max(0,+e.gap||0), main = segs(0, L, e.segments, g), n = main.length;
   let s = main.map(([u,l],i) => `<path d="${piece(u,l,mv,mt, par?"slant":(i===0?sOf:"square"), par?"slant":(i===n-1?eOf:"square"), +e.slant||0)}" fill="${sc(i)}"/>`).join("");
-  if(strip) s += segs(0, L, e.inner_segments, g).map(([u,l]) => `<path d="${piece(u,l,sv,it,"square","square",0)}" fill="${col(e.inner_role)}"/>`).join("");
+  const iw = /^\s*same\s*$/i.test(e.inner_segments||"") ? e.segments : e.inner_segments;
+  if(strip) s += segs(0, L, iw, g).map(([u,l]) => `<path d="${piece(u,l,sv,it,"square","square",0)}" fill="${col(e.inner_role)}"/>`).join("");
   return s;
 }
 function shape(e){
@@ -873,7 +874,7 @@ function plan(){
    "#   outer_curve, inner_curve (segmented: of the outer segment); gap, inner_bw, inner_bh, inner_role = segments.gap and inner_segment.",
    "# bar: orientation horizontal|vertical; ends square|round|round-start|round-end|slant-start|slant-end|parallelogram (slant px);",
    "#   segments = weights along the bar with gap, seg_roles cycled; style segmented = a strip along one side (inner_side,",
-   "#   inner_th thickness, inner_gap, inner_segments, inner_role), drawn inside the bar's box.",
+   "#   inner_th thickness, inner_gap, inner_segments (weights; same = the bar's segments), inner_role), drawn inside the bar's box.",
    "# slider = custom:lcards-slider: track gauge|pills (style.track.type), direction = style.track.orientation, value = sample %;",
    "#   pills: count/gap/radius = segments.count/gap/shape.radius, role → gradient.start, end_role → gradient.end, unfilled = unlit opacity.",
    "# button shape: round | round-left | round-right | square. align: left | center | right; valign: top | middle | bottom",
