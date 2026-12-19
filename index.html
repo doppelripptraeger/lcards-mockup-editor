@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.32 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.33 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -35,7 +35,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.32</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.33</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -97,12 +97,12 @@ label[for=p_width],label[for=p_height]{color:#93E1FF}
 <main>
   <aside>
     <div class="tabs" role="tablist" aria-label="Element groups">
-      <button role="tab" data-tab="el">Elements</button><button role="tab" data-tab="bars">Bars</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="fr">Frames</button>
+      <button role="tab" data-tab="el">Elements</button><button role="tab" data-tab="bars">Bars &amp; frames</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="ani">Animations</button>
     </div>
     <div class="pane" data-pane="el"><div class="pal" id="pal"></div></div>
-    <div class="pane" data-pane="bars"><div class="pal" id="pal3"></div></div>
+    <div class="pane" data-pane="bars"><h4 class="sub">Bars</h4><div class="pal" id="pal3"></div><h4 class="sub">Frames</h4><div class="pal" id="pal2"></div></div>
     <div class="pane" data-pane="ctl"><h4 class="sub">Buttons</h4><div class="pal" id="pal5"></div><h4 class="sub">Sliders</h4><div class="pal" id="pal4"></div></div>
-    <div class="pane" data-pane="fr"><div class="pal" id="pal2"></div></div>
+    <div class="pane" data-pane="ani"><div class="pal" id="pal6"></div><p class="hint">Animations play in the editor as a preview. In LCARdS they are decorative buttons with an animation preset.</p></div>
     <h3 style="margin-top:16px">Layers</h3>
     <ul id="list"></ul>
     <p class="hint">Pick a tab, then drag elements onto the canvas (a click drops one in the middle). Shift+click or a box dragged on empty canvas selects several; Ctrl+A selects all. Topmost layer first. Handles resize; hold Alt while dragging to turn snapping off. Arrow keys move 1 px, with Shift 10 px, with Alt they resize. Ctrl+C / Ctrl+V / Ctrl+X, Ctrl+D duplicates, Del deletes.</p>
@@ -198,7 +198,8 @@ const TYPES = {
  table:  {n:"Table",  d:{w:320,h:96,role:"ui-secondary",size:18,rows:"TIME|DESTINATION|PLATFORM\n12:04|HANNOVER HBF|3\n12:34|MINDEN|2",columns:"70 * 80"}},
  slider: {n:"Slider", d:{w:240,h:40,role:"ui-tertiary",track:"gauge",direction:"horizontal",value:60,count:12,gap:4,radius:0,end_role:"",unfilled:0.2,
    scale_min:0,scale_max:100,major:10,minor:5,show_labels:"yes",fill:"yes",pointer:"none",pointer_role:"ui-tertiary",ticks_role:"ui-secondary",cap_start:0,cap_end:0,cap_role:"ui-secondary",corner:0}},
- area:   {n:"Area",   d:{w:240,h:160,role:"ui-quaternary",label:"MAP / CHART",size:20}}
+ area:   {n:"Area",   d:{w:240,h:160,role:"ui-quaternary",label:"MAP / CHART",size:20}},
+ blocks: {n:"Blocks", d:{w:100,h:24,role:"ui-secondary",count:3,gap:8,direction:"horizontal",corner:0,anim:"flicker",min_opacity:0.3,duration:1000}}
 };
 // Palette: the eight elements, then the four corners as segmented LCARdS elbows
 const PAL1 = [...["text","value","table","area"].map(t => ({t, n:TYPES[t].n})),
@@ -212,6 +213,12 @@ const PAL3 = [
   {t:"bar", n:"Vertical bar, segments", o:{orientation:"vertical", w:44, h:300, segments:"4 1 2 1 3", gap:4, seg_roles:"ui-secondary ui-tertiary card-mid ui-quaternary"}},
   {t:"bar", n:"Slanted bar", o:{w:240, h:31, ends:"slant-end", slant:18}},
   {t:"bar", n:"Parallelogram", o:{w:260, h:31, ends:"parallelogram", segments:"2 1 1", gap:6, slant:14}}
+];
+// Animations: small blocks that flicker or blink (decorative lcards-buttons with animation presets)
+const PAL6 = [
+  {t:"blocks", n:"Flicker squares"},
+  {t:"blocks", n:"Blink squares", o:{anim:"blink", duration:1200}},
+  {t:"blocks", n:"Flicker column", o:{direction:"vertical", w:24, h:100}}
 ];
 // Small buttons with an MDI icon and no label (lcards-button, preset icon)
 const ICONS = [["","none"],["mdi:plus","plus +"],["mdi:minus","minus −"],["mdi:menu-up","triangle up ▲"],["mdi:menu-down","triangle down ▼"],["mdi:menu-left","triangle left ◀"],["mdi:menu-right","triangle right ▶"],
@@ -308,6 +315,9 @@ const FIELDS = {
    ["fill","Fill bar","sel",[["yes","yes"],["no","no"]],isGauge],["pointer","Indicator","sel",[["none","none"],["triangle","triangle"]],isGauge],["pointer_role","Indicator colour (role)","sel",ROLES,e=>isGauge(e)&&e.pointer!=="none"],
    ["_h3","Caps","head"],
    ["cap_start","Cap at start (px, 0 = none)","num"],["cap_end","Cap at end (px, 0 = none)","num"],["cap_role","Cap colour (role)","sel",ROLES,hasCaps],["corner","Outer corner radius","num",null,hasCaps]],
+ blocks:[["count","Number of blocks","num"],["gap","Gap","num"],["direction","Direction","sel",[["horizontal","in a row"],["vertical","in a column"]]],["corner","Corner radius","num"],
+   ["_h1","Animation","head"],["anim","Animation (LCARdS preset)","sel",[["flicker","flicker – random, like a failing panel light"],["blink","blink – slow, between full and dim"],["none","none"]]],
+   ["min_opacity","Dimmest opacity (0–1)","num",null,e=>e.anim!=="none"],["duration","Duration (ms)","num",null,e=>e.anim!=="none"]],
  area:[["label","Name / content (Enter = new line)","ml"],["size","Font size","num"]]
 };
 const COMMON_TAIL = [["entity","Entity","txt"],["tap","On tap","txt"],["note","Note for the AI","area"]];
@@ -500,6 +510,23 @@ function barSvg(e, c){
   if(strip) s += segs(0, L, iw, g).map(([u,l]) => `<path d="${piece(u,l,sv,it,"square","square",0)}" fill="${col(e.inner_role)}"/>`).join("");
   return s;
 }
+// Blocks: n squares in a row or column. Preview of the LCARdS presets: flicker = a random opacity pattern
+// per block (each its own seed), blink = full ↔ dim
+function blocksSvg(e, c){
+  const n = Math.max(1, Math.min(40, Math.round(+e.count||1))), g = Math.max(0, +e.gap||0), vt = e.direction==="vertical";
+  const L = vt ? e.h : e.w, bl = Math.max(1, (L - g*(n-1))/n), r = Math.max(0, +e.corner||0);
+  const mn = Math.max(0, Math.min(1, +e.min_opacity||0)), dur = Math.max(100, +e.duration||1000)/1000;
+  let rnd = (e.id||1)*9301 + 49297; const rand = () => (rnd = (rnd*9301 + 49297) % 233280) / 233280;
+  let s = "";
+  for(let i = 0; i < n; i++){
+    const x = vt ? e.x : e.x + i*(bl+g), y = vt ? e.y + i*(bl+g) : e.y, w = vt ? e.w : bl, h = vt ? bl : e.h;
+    let an = "";
+    if(e.anim==="flicker" && !exporting){ const v = Array.from({length:8}, () => (mn + rand()*(1-mn)).toFixed(2)); v.push("1"); an = `<animate attributeName="opacity" values="${v.join(";")}" dur="${dur}s" repeatCount="indefinite"/>`; }
+    else if(e.anim==="blink" && !exporting) an = `<animate attributeName="opacity" values="1;${mn};1" dur="${dur*2}s" repeatCount="indefinite"/>`;
+    s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(r, w/2, h/2)}" fill="${c}">${an}</rect>`;
+  }
+  return s;
+}
 // Slider: optional caps at both ends, then the track (gauge ruler or pills) between them.
 // u runs along the track (left→right, or bottom→top when upright), v across it.
 function sliderSvg(e, c){
@@ -611,6 +638,7 @@ function shape(e){
     rows.forEach((r,i)=>{ let cx=x; r.split("|").forEach((cell,j)=>{ s+=txt(cx,y+i*rh,cw[j],rh,cell.trim(),e.size,"left",i===0?col("card-mid"):c,2); cx+=cw[j]; }); });
     return s;}
   case "slider": return sliderSvg(e, c);
+  case "blocks": return blocksSvg(e, c);
   case "area":
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-dasharray="6 4"/>`+txt(x,y,w,h,e.label,e.size,"center",c==="none"?"#fff":c);
   }
@@ -1020,7 +1048,7 @@ $("list").addEventListener("click", ev => {
 });
 
 // ── Palette with drag and drop ─────────────────────────────────────────────
-const PALS = [...PAL1, ...PAL3, ...PAL5, ...PAL4, ...PAL2];
+const PALS = [...PAL1, ...PAL3, ...PAL5, ...PAL4, ...PAL2, ...PAL6];
 // Palette tabs; the last one used is remembered
 function showTab(t){
   document.querySelectorAll(".tabs button").forEach(b => { const on = b.dataset.tab===t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
@@ -1028,7 +1056,7 @@ function showTab(t){
   try{ localStorage.setItem(KEY+"-tab", t); }catch(e){}
 }
 document.querySelector(".tabs").addEventListener("click", ev => { const b = ev.target.closest("button"); if(b) showTab(b.dataset.tab); });
-{ let t = "el"; try{ t = localStorage.getItem(KEY+"-tab") || "el"; }catch(e){} showTab(document.querySelector(`.tabs [data-tab="${t}"]`) ? t : "el"); }
+{ let t = "el"; try{ t = localStorage.getItem(KEY+"-tab") || "el"; }catch(e){} if(t==="fr") t = "bars"; showTab(document.querySelector(`.tabs [data-tab="${t}"]`) ? t : "el"); }
 const palDef = i => ({...JSON.parse(JSON.stringify(TYPES[PALS[i].t].d)), ...(PALS[i].o||{})});
 // Each tile shows a small drawing of what it inserts, in the preview theme
 function drawPalette(){
@@ -1037,7 +1065,7 @@ function drawPalette(){
     return `<button data-i="${i}" title="Drag onto the canvas"><svg viewBox="${-pad} ${-pad} ${d.w+2*pad} ${d.h+2*pad}" preserveAspectRatio="xMidYMid meet"><style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>${shape(e)}</svg><span>${esc(p.n)}</span></button>`;
   };
   let i0 = 0;
-  for(const [list, box] of [[PAL1,"pal"],[PAL3,"pal3"],[PAL5,"pal5"],[PAL4,"pal4"],[PAL2,"pal2"]]){ const base = i0; $(box).innerHTML = list.map((p,j)=>tile(p,base+j)).join(""); i0 += list.length; }
+  for(const [list, box] of [[PAL1,"pal"],[PAL3,"pal3"],[PAL5,"pal5"],[PAL4,"pal4"],[PAL2,"pal2"],[PAL6,"pal6"]]){ const base = i0; $(box).innerHTML = list.map((p,j)=>tile(p,base+j)).join(""); i0 += list.length; }
 }
 function newEl(i, x, y){
   const e = {id:nid++, type:PALS[i].t, x, y, ...palDef(i)};
@@ -1046,7 +1074,7 @@ function newEl(i, x, y){
 let pal = null;
 const ghost = $("ghost");
 function overSvg(ev){ const r = svg.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom; }
-for(const PALBOX of [$("pal"), $("pal3"), $("pal5"), $("pal4"), $("pal2")]){
+for(const PALBOX of [$("pal"), $("pal3"), $("pal5"), $("pal4"), $("pal2"), $("pal6")]){
 PALBOX.addEventListener("pointerdown", ev => {
   const b = ev.target.closest("button"); if(!b) return;
   pal = {i:+b.dataset.i, sx:ev.clientX, sy:ev.clientY, moved:false, e:null};
@@ -1322,13 +1350,15 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.32",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.33",
     view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
    "# LCARdS Mockup Editor – layout plan",
    "# Sizes in CSS px, origin at the top left of the view (Home Assistant header not included).",
    "# Element order = drawing order (back to front).",
+   "# blocks = count small decorative lcards-buttons in a row/column (gap, corner), animation preset anim (flicker|blink|none)",
+   "#   with min_opacity and duration (ms); flicker: give each block its own seed.",
    "# A \\n in a label is a line break.",
    "# {version} inside a label = the view's version (field version); build it as text that shows that version.",
    "# role = theme role (--lcars-ui-* / --lcars-card-*-color); text on a surface uses its -text partner variable.",
@@ -1451,7 +1481,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.32, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.33, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
