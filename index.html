@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.23 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.24 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.23</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.24</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -194,7 +194,7 @@ const TYPES = {
  area:   {n:"Area",   d:{w:240,h:160,role:"ui-quaternary",label:"MAP / CHART",size:20}}
 };
 // Palette: the eight elements, then the four corners as segmented LCARdS elbows
-const PAL1 = ["elbow","text","value","table","area"].map(t => ({t, n:TYPES[t].n}));
+const PAL1 = ["text","value","table","area"].map(t => ({t, n:TYPES[t].n}));
 // Bars: horizontal, vertical, Picard column (stacked segments), bar with a strip, slanted ends
 const PAL3 = [
   {t:"bar", n:"Bar"},
@@ -234,6 +234,7 @@ const STRIPMODES = e => [["continuous","continuous"],["same","split like the bar
 const barStrip = e => e.style==="segmented";
 const PAL2 = ["header-left","header-right","footer-left","footer-right"].map(et => ({t:"elbow", n:et,
   o:{elbow_type:et, style:"segmented", w:360, h:160, bw:90, bh:20, ro:45, ri:22, gap:4, inner_bw:30, inner_bh:10}}));
+PAL2.push({t:"elbow", n:"single elbow"});   // the simple elbow; any frame can switch style
 const ELBOW_TYPES = ["header-left","header-right","footer-left","footer-right","header-contained","footer-contained","header-open","footer-open"];
 const CORNER_OF = {"header-left":"tl","header-right":"tr","footer-left":"bl","footer-right":"br"};
 const segOK = e => e.style==="segmented" && e.elbow_type in CORNER_OF;
@@ -1238,7 +1239,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.23",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.24",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1346,7 +1347,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.23, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.24, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
