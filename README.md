@@ -70,7 +70,7 @@ Each browser keeps its own sketch (browser storage). A sketch drawn on the PC do
 - Canvas size in CSS px, as measured on the target device (without the Home Assistant header); rotate for portrait.
 - A palette whose tiles show what they insert, in the preview theme. **Frames**: the four corners header-left, header-right, footer-left, footer-right as segmented (double) LCARdS elbows, ready to drag in.
 - Drag elements from the palette; snapping to a grid, to the edges of other elements and to a fixed gap (4–10 px); hold Alt to place freely.
-- Colours by theme role (`ui-primary` … `card-bottom`), previewed in the 21 HA-LCARS themes.
+- Colours by theme role (`ui-primary` … `card-bottom`), previewed in the 21 HA-LCARS themes: pick one in the top bar or step through them with ◀ ▶, and **Compare** shows the sketch in all of them side by side.
 - Undo/redo, Ctrl+C / Ctrl+V / Ctrl+X, duplicate, layers.
 - A trace image (photo or screenshot) under the sketch.
 - Load a plan back to keep drawing on it.

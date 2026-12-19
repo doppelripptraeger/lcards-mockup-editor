@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.1 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.2 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.1</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.2</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -41,6 +41,7 @@ header select{width:auto}
   <select id="gap" aria-label="Gap"><option value="0">Gap off</option><option value="4">Gap 4 px</option><option value="6" selected>Gap 6 px</option><option value="8">Gap 8 px</option><option value="10">Gap 10 px</option></select>
   <label style="display:flex;gap:6px;align-items:center;font-size:15px"><input type="checkbox" id="outl" checked style="width:auto">Outlines</label>
   <span class="sp"></span>
+  <span style="display:flex;gap:4px;align-items:center"><button class="g" id="thPrev" title="Previous theme" aria-label="Previous theme">◀</button><select id="theme" aria-label="Preview theme"></select><button class="g" id="thNext" title="Next theme" aria-label="Next theme">▶</button><button class="g" id="cmp">Compare</button></span>
   <button class="g" id="bgbtn">Trace image</button>
   <input type="file" id="bgfile" accept="image/*" hidden>
   <button class="g" id="load">Load plan</button>
@@ -90,6 +91,16 @@ textarea{min-height:90px;resize:vertical;font-size:15px}
 footer{display:flex;flex-wrap:wrap;gap:16px;padding:5px 12px;background:var(--pan);border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
 footer b{color:var(--ink);font-weight:400}
 #ghost{position:fixed;pointer-events:none;z-index:8;border:2px dashed #5ec8ff;background:#5ec8ff22;color:#5ec8ff;font-size:14px;padding:2px 6px;display:none}
+#cmpdlg{position:fixed;inset:0;background:#05060a;display:none;z-index:9;padding:16px;overflow:auto}
+#cmpdlg.on{display:block}
+#cmpdlg>div{max-width:1400px;margin:0 auto}
+#cmpdlg h2{font-size:22px;text-transform:uppercase;color:var(--acc)}
+#cmpdlg p{color:var(--mut);font-size:15px;margin:0 0 10px}
+#cmpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+#cmpgrid button{display:grid;gap:4px;padding:6px;background:#000;border:2px solid var(--line);border-radius:8px;color:var(--ink);text-transform:none;font-size:15px;letter-spacing:0;min-height:0}
+#cmpgrid button.on{border-color:var(--sel)}
+#cmpgrid button:hover{border-color:var(--acc)}
+#cmpgrid svg{width:100%;height:auto;display:block;background:#000}
 #dlg{position:fixed;inset:0;background:#000c;display:none;place-items:center;z-index:9;padding:16px}
 #dlg.on{display:grid}
 #dlg>div{background:var(--pan);border:1px solid var(--line);border-left:24px solid var(--acc);border-radius:24px 8px 8px 24px;padding:16px;width:min(760px,100%)}
@@ -103,6 +114,11 @@ footer b{color:var(--ink);font-weight:400}
   <span id="msg"></span>
 </footer>
 <div id="ghost"></div>
+<div id="cmpdlg" role="dialog" aria-modal="true" aria-label="Compare themes"><div>
+  <div class="row" style="align-items:center;margin:0 0 10px"><h2 style="flex:1;margin:0">Compare themes</h2><button class="g" id="cmpno" style="flex:none">Close</button></div>
+  <p>Your sketch in every HA-LCARS theme. Click one to use it as the preview theme.</p>
+  <div id="cmpgrid"></div>
+</div></div>
 <div id="dlg" role="dialog" aria-modal="true"><div>
   <h2 id="dlgt"></h2><p id="dlgp"></p>
   <textarea id="dlgx" spellcheck="false"></textarea>
@@ -242,7 +258,7 @@ function commit(){
   if(hist.length > 200){ hist.shift(); hi--; }
   persist();
 }
-function restore(t){ S = JSON.parse(t); if(sel && !S.elements.find(e=>e.id===sel)) sel=null; drawPalette(); drawAll(); persist(); }
+function restore(t){ S = JSON.parse(t); if(sel && !S.elements.find(e=>e.id===sel)) sel=null; $("theme").value = S.theme; drawPalette(); drawAll(); persist(); }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -383,11 +399,10 @@ function drawProps(){
     P.innerHTML = `<h3>View</h3><div class="f">`+
       field(["view","View name","txt"],S.view)+
       field(["width","Width (CSS px)","num"],S.width)+field(["height","Height (CSS px)","num"],S.height)+
-      field(["theme","Preview theme","sel",Object.keys(THEMES).map(t=>[t,t.replace("LCARS ","")])],S.theme)+
       field(["notes","Notes for the AI","area"],S.notes)+`</div>
       <div class="row"><button class="g" id="rot">Rotate (W ↔ H)</button></div>
       ${bg?.src?`<h3>Trace image</h3><div class="f">${field(["bgop","Opacity 0–1","num"],bg.op)}</div><div class="row"><button class="g" id="bgdel">Remove image</button></div>`:""}
-      <p class="hint">Width and height are the measured area of the view on the target device (without the Home Assistant header). The theme is for preview only; the plan records roles, not colours.</p>`;
+      <p class="hint">Width and height are the measured area of the view on the target device (without the Home Assistant header). The theme (top bar, ◀ ▶, Compare) is for preview only; the plan records roles, not colours.</p>`;
     return;
   }
   const isText = e.type==="text"||e.type==="value"||e.type==="table";
@@ -539,7 +554,7 @@ $("props").addEventListener("input", ev => {
   let v = ev.target.value; if(ev.target.dataset.t==="num"){ if(v==="") return; v = +v; }
   const e = cur();
   if(k==="bgop"){ bg.op = Math.max(0,Math.min(1,v)); saveBg(); draw(); return; }
-  if(e) e[k] = v; else { S[k] = v; if(k==="width"||k==="height") S[k]=Math.max(50,Math.round(v)); if(k==="theme") drawPalette(); }
+  if(e) e[k] = v; else { S[k] = v; if(k==="width"||k==="height") S[k]=Math.max(50,Math.round(v)); }
   draw(); drawList();
 });
 $("props").addEventListener("change", ev => {
@@ -579,7 +594,7 @@ function pasteEl(src){
   S.elements.push(c); sel = c.id; clip = {...c};
   drawAll(); commit();
 }
-const busy = t => t?.closest?.("input,textarea,select") || $("dlg").classList.contains("on");
+const busy = t => t?.closest?.("input,textarea,select") || $("dlg").classList.contains("on") || $("cmpdlg").classList.contains("on");
 document.addEventListener("copy", ev => { if(!busy(ev.target)) copySel(ev); });
 document.addEventListener("cut", ev => { if(!busy(ev.target) && copySel(ev)){ del(); drawAll(); commit(); } });
 document.addEventListener("paste", ev => {
@@ -617,7 +632,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.1",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.2",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -660,7 +675,7 @@ $("dlgok").onclick = async () => {
     o.elements.forEach(e => e.id = 0);
     S = fix({view:o.view||"View", width:o.width, height:o.height, theme:o.theme, notes:o.notes||"", elements:o.elements});
     S.elements.forEach(e=>e.id=nid++);
-    sel=null; drawAll(); commit(); $("dlg").classList.remove("on"); note("Plan loaded.");
+    sel=null; $("theme").value = S.theme; drawPalette(); drawAll(); commit(); $("dlg").classList.remove("on"); note("Plan loaded.");
   } catch(e){ $("dlgp").textContent = "Could not read that: " + e.message; }
 };
 
@@ -680,12 +695,38 @@ $("bgfile").onchange = ev => {
 function saveBg(){ try{ bg ? localStorage.setItem(KEY+"-bg", JSON.stringify(bg)) : localStorage.removeItem(KEY+"-bg"); }catch(e){ note("The trace image is too large to keep – it stays until you reload."); } }
 function note(t){ $("msg").textContent=t; clearTimeout(note.t); note.t=setTimeout(()=>$("msg").textContent="",5000); }
 
+// ── Theme switcher and comparison ──────────────────────────────────────────
+const TN = Object.keys(THEMES);
+$("theme").innerHTML = TN.map(t=>`<option value="${esc(t)}">${esc(t.replace("LCARS ",""))}</option>`).join("");
+function setTheme(t){
+  if(!THEMES[t] || t===S.theme) return;
+  S.theme = t; $("theme").value = t; drawPalette(); drawAll(); commit();
+}
+$("theme").onchange = () => setTheme($("theme").value);
+const step = d => setTheme(TN[(TN.indexOf(S.theme)+d+TN.length)%TN.length]);
+$("thPrev").onclick = () => step(-1); $("thNext").onclick = () => step(1);
+function sketchSvg(){
+  let s = `<style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>`;
+  for(const e of S.elements) s += shape(e);
+  return `<svg viewBox="0 0 ${S.width} ${S.height}" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
+}
+$("cmp").onclick = () => {
+  const keep = S.theme;
+  $("cmpgrid").innerHTML = TN.map(t => { S.theme = t; return `<button data-t="${esc(t)}" class="${t===keep?"on":""}">${sketchSvg()}<span>${esc(t.replace("LCARS ",""))}</span></button>`; }).join("");
+  S.theme = keep;
+  $("cmpdlg").classList.add("on"); $("cmpno").focus();
+};
+$("cmpno").onclick = () => $("cmpdlg").classList.remove("on");
+$("cmpgrid").addEventListener("click", ev => { const b = ev.target.closest("button"); if(!b) return; $("cmpdlg").classList.remove("on"); setTheme(b.dataset.t); });
+document.addEventListener("keydown", ev => { if(ev.key==="Escape" && $("cmpdlg").classList.contains("on")) $("cmpdlg").classList.remove("on"); });
+
 // ── Start ──────────────────────────────────────────────────────────────────
 function start(data){
   data = migrate(data);
   S = fix(data && data.elements ? data : (load() || sample()));
   try{ const b=localStorage.getItem(KEY+"-bg"); if(b) bg=JSON.parse(b); }catch(e){}
   hist=[JSON.stringify(S)]; hi=0;
+  $("theme").value = S.theme;
   drawPalette(); drawAll();
   if(document.fonts) document.fonts.ready.then(() => { draw(); drawPalette(); });
 }
