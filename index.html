@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.11 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.12 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.11</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.12</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -171,7 +171,7 @@ const VALIGN = [["top","top"],["middle","middle"],["bottom","bottom"]];
 
 // ── Element types ──────────────────────────────────────────────────────────
 const TYPES = {
- elbow:  {n:"Elbow",  d:{w:320,h:130,role:"ui-primary",elbow_type:"header-left",style:"simple",bw:100,bh:31,ro:36,ri:18,gap:4,inner_bw:30,inner_bh:10,inner_role:"ui-secondary",label:"",size:14}},
+ elbow:  {n:"Elbow",  d:{w:320,h:130,role:"ui-primary",elbow_type:"header-left",style:"simple",bw:100,bh:31,ro:36,ri:18,gap:4,inner_bw:30,inner_bh:10,inner_role:"ui-secondary",inner_ro:"",inner_ri:"",label:"",size:14}},
  bar:    {n:"Bar",    d:{w:240,h:31,role:"ui-secondary",orientation:"horizontal",ends:"square",slant:18,segments:"1",gap:6,seg_roles:"",style:"simple",inner_side:"bottom",inner_th:6,inner_gap:4,inner_segments:"1",inner_role:"ui-tertiary"}},
  button: {n:"Button", d:{w:130,h:47,role:"card-button",shape:"round",label:"BUTTON",size:20,align:"right",valign:"middle",text_color:"auto"}},
  text:   {n:"Text",   d:{w:220,h:34,role:"card-mid",label:"TITLE",size:26,align:"left",valign:"middle"}},
@@ -218,10 +218,15 @@ const PAL2 = ["header-left","header-right","footer-left","footer-right"].map(et 
 const ELBOW_TYPES = ["header-left","header-right","footer-left","footer-right","header-contained","footer-contained","header-open","footer-open"];
 const CORNER_OF = {"header-left":"tl","header-right":"tr","footer-left":"bl","footer-right":"br"};
 const segOK = e => e.style==="segmented" && e.elbow_type in CORNER_OF;
+// Inner elbow curves: set, or LCARdS's defaults (outer: the outer elbow's inner curve less the gap;
+// inner: outer curve less the bar when the curve is bigger than the bar, else half of it)
+const innerRo = e => e.inner_ro!=="" && e.inner_ro!=null ? Math.max(0,+e.inner_ro) : Math.max(0, e.ri - Math.max(0,+e.gap||0));
+const innerRi = e => { if(e.inner_ri!=="" && e.inner_ri!=null) return Math.max(0,+e.inner_ri); const ro = innerRo(e), bar = Math.min(e.inner_bw, e.inner_bh); return ro > bar ? ro - bar : ro/2; };
 const FIELDS = {
  elbow:[["elbow_type","Type (elbow.type)","sel",ELBOW_TYPES.map(t=>[t,t])],["style","Style","sel",[["simple","simple"],["segmented","segmented (double)"]]],
    ["bw","Side bar width (bar_width)","num"],["bh","Top/bottom bar (bar_height)","num"],["ro","Outer curve","num"],["ri","Inner curve","num"],
    ["gap","Gap to inner elbow","num",null,segOK],["inner_bw","Inner bar_width","num",null,segOK],["inner_bh","Inner bar_height","num",null,segOK],["inner_role","Inner colour (role)","sel",ROLES,segOK],
+   ["inner_ro","Inner elbow: outer curve (empty = auto)","num",null,segOK],["inner_ri","Inner elbow: inner curve (empty = auto)","num",null,segOK],
    ["label","Label in the side bar","txt"],["size","Font size","num"]],
  bar:[["orientation","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],
    ["ends","Ends","sel",[["square","square"],["round","round both"],["round-start","round start (left/top)"],["round-end","round end (right/bottom)"],["slant-start","slanted start"],["slant-end","slanted end"],["parallelogram","parallelogram (every segment)"]]],
@@ -388,7 +393,7 @@ function elbowCard(e, c){
     // Inner elbow sits gap px inside the outer bars; its outer curve follows the outer inner curve less the gap
     const g = Math.max(0,+e.gap||0), bw = Math.min(e.bw,w), bh = Math.min(e.bh,h);
     const iw = w-bw-g, ih = h-bh-g, ix = k==="tl"||k==="bl" ? x+bw+g : x, iy = k==="tl"||k==="tr" ? y+bh+g : y;
-    const iro = Math.max(0, e.ri-g), iri = Math.max(0, iro-Math.min(e.inner_bw,e.inner_bh));
+    const iro = innerRo(e), iri = innerRi(e);
     s += elbowSvg(ix,iy,iw,ih,e.inner_bw,e.inner_bh,iro,iri,k,col(e.inner_role));
   }
   return s;
@@ -537,7 +542,7 @@ function draw(){
     for(const [d,[fx,fy]] of Object.entries(P))
       s += `<rect data-h="${d}" x="${e.x+e.w*fx-hs/2}" y="${e.y+e.h*fy-hs/2}" width="${hs}" height="${hs}" fill="#5ec8ff" stroke="#000" stroke-width="${k}" style="cursor:${cr[d]}-resize"/>`;
     for(const sh of segHandles(e)) s += `<rect data-sg="${sh.j}" x="${sh.x-4*k}" y="${sh.y-7*k}" width="${8*k}" height="${14*k}" rx="${2*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:${sh.hz?"ew":"ns"}-resize"><title>Drag to change the segment widths</title></rect>`;
-    for(const r of radHandles(e)) s += `<circle data-r="${r.key}" cx="${r.x}" cy="${r.y}" r="${6*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:ew-resize"><title>${r.key==="ro"?"Outer curve":"Inner curve"}: drag</title></circle>`;
+    for(const r of radHandles(e)) s += `<circle data-r="${r.key}" cx="${r.x}" cy="${r.y}" r="${6*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:ew-resize"><title>${{ro:"Outer curve",ri:"Inner curve",inner_ro:"Inner elbow, outer curve",inner_ri:"Inner elbow, inner curve"}[r.key]}: drag</title></circle>`;
   }
   svg.innerHTML = s;
   if(drag?.m==="rad" || drag?.m==="seg") return;
@@ -560,7 +565,10 @@ function segHandles(e){
 function radHandles(e){
   const f = elbowFrame(e); if(!f) return [];
   const bw = Math.min(e.bw,e.w), bh = Math.min(e.bh,e.h);
-  return [{key:"ro", x:f.X(Math.max(0,e.ro)), y:f.Y(0)}, {key:"ri", x:f.X(bw+Math.max(0,e.ri)), y:f.Y(bh)}];
+  const hs = [{key:"ro", x:f.X(Math.max(0,e.ro)), y:f.Y(0)}, {key:"ri", x:f.X(bw+Math.max(0,e.ri)), y:f.Y(bh)}];
+  if(segOK(e)){ const g = Math.max(0,+e.gap||0), u0 = bw+g, v0 = bh+g;
+    hs.push({key:"inner_ro", x:f.X(u0+innerRo(e)), y:f.Y(v0)}, {key:"inner_ri", x:f.X(u0+Math.min(e.inner_bw,e.w)+innerRi(e)), y:f.Y(v0+Math.min(e.inner_bh,e.h))}); }
+  return hs;
 }
 
 function drawList(){
@@ -729,10 +737,13 @@ function dragMove(ev){
     draw(); return;
   }
   if(drag.m==="rad"){
-    const f = elbowFrame(o), du = f.left ? dx : -dx, k = drag.key;
-    const max = k==="ro" ? Math.min(o.w, o.h) : Math.max(0, Math.min(o.w-o.bw, o.h-o.bh));
-    e[k] = Math.max(0, Math.min(max, Math.round(o[k]+du)));
-    $("selinfo").textContent = (k==="ro" ? "Outer curve " : "Inner curve ") + e[k];
+    const f = elbowFrame(o), du = f.left ? dx : -dx, k = drag.key, g = Math.max(0,+o.gap||0);
+    const iw = o.w-o.bw-g, ih = o.h-o.bh-g;
+    const start = k==="inner_ro" ? innerRo(o) : k==="inner_ri" ? innerRi(o) : +o[k];
+    const max = k==="ro" ? Math.min(o.w, o.h) : k==="ri" ? Math.max(0, Math.min(o.w-o.bw, o.h-o.bh))
+              : k==="inner_ro" ? Math.max(0, Math.min(iw, ih)) : Math.max(0, Math.min(iw-o.inner_bw, ih-o.inner_bh));
+    e[k] = Math.max(0, Math.min(max, Math.round(start+du)));
+    $("selinfo").textContent = {ro:"Outer curve ",ri:"Inner curve ",inner_ro:"Inner elbow, outer curve ",inner_ri:"Inner elbow, inner curve "}[k] + e[k];
     draw(); return;
   }
   if(drag.m==="m"){
@@ -833,7 +844,8 @@ PALBOX.addEventListener("pointercancel", () => { if(pal?.e){ S.elements = S.elem
 // ── Property edits ─────────────────────────────────────────────────────────
 $("props").addEventListener("input", ev => {
   const k = ev.target.dataset.k; if(!k || k==="mrole") return;
-  let v = ev.target.value; if(ev.target.dataset.t==="num"){ if(v==="") return; v = +v; }
+  let v = ev.target.value;
+  if(ev.target.dataset.t==="num"){ if(v===""){ if(k==="inner_ro"||k==="inner_ri"){ const e0 = cur(); if(e0){ e0[k]=""; draw(); } } return; } v = +v; }
   const e = cur();
   if(k==="bgop"){ bg.op = Math.max(0,Math.min(1,v)); saveBg(); draw(); return; }
   if(e){
@@ -845,6 +857,7 @@ $("props").addEventListener("input", ev => {
 });
 $("props").addEventListener("change", ev => {
   const k = ev.target.dataset.k; if(!k || k==="bgop") return;
+  if((k==="inner_ro"||k==="inner_ri") && ev.target.value===""){ const e0 = cur(); if(e0){ e0[k]=""; draw(); } }
   if(k==="mrole"){ if(ev.target.value){ for(const o of selEls()) o.role = ev.target.value; draw(); commit(); } return; }
   commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation","track","segcount","segmode","stripmode","pointer","cap_start","cap_end"].includes(k)) drawProps();
 });
@@ -991,6 +1004,7 @@ function plan(){
   const keep = e => {
     const o = {type:e.type, x:e.x, y:e.y, w:e.w, h:e.h, role:e.role};
     for(const f of FIELDS[e.type]) if(!f[6] && (!f[4] || f[4](e))) o[f[0]] = e[f[0]];
+    for(const k of ["inner_ro","inner_ri"]) if(o[k]==="" || o[k]==null) delete o[k];
     if(e.type==="bar"){
       o.segments = String(e.segments||"1").trim() || "1";
       if(nSegs(e.segments)>1 && segRoles(e).length) o.seg_roles = e.seg_roles;
@@ -999,7 +1013,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.11",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.12",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1009,6 +1023,7 @@ function plan(){
    "# role = theme role (--lcars-ui-* / --lcars-card-*-color); text on a surface uses its -text partner variable.",
    "# elbow = custom:lcards-elbow: elbow_type = elbow.type, style simple|segmented; bw/bh/ro/ri = bar_width, bar_height,",
    "#   outer_curve, inner_curve (segmented: of the outer segment); gap, inner_bw, inner_bh, inner_role = segments.gap and inner_segment.",
+   "#   inner_ro / inner_ri (only when set) = inner_segment.outer_curve / inner_curve; unset = LCARdS defaults.",
    "# bar: orientation horizontal|vertical; ends square|round|round-start|round-end|slant-start|slant-end|parallelogram (slant px);",
    "#   segments = weights along the bar with gap, seg_roles cycled; style segmented = a strip along one side (inner_side,",
    "#   inner_th thickness, inner_gap, inner_segments (weights; same = the bar's segments), inner_role), drawn inside the bar's box.",
@@ -1080,7 +1095,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.11, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.12, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
