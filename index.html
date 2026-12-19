@@ -182,7 +182,7 @@ const PAL3 = [
   {t:"bar", n:"Bar"},
   {t:"bar", n:"Vertical bar", o:{orientation:"vertical", w:31, h:200}},
   {t:"bar", n:"Picard column", o:{orientation:"vertical", w:44, h:300, segments:"4 1 2 1 3", gap:4, seg_roles:"ui-secondary ui-tertiary card-mid ui-quaternary"}},
-  {t:"bar", n:"Bar + strip", o:{w:300, h:30, style:"segmented", segments:"5 1 2", gap:6, inner_th:6, inner_gap:4, inner_segments:"3 1"}},
+  {t:"bar", n:"Bar + strip", o:{w:300, h:30, style:"segmented", segments:"5 1 2", gap:6, inner_th:6, inner_gap:4, inner_segments:"1"}},
   {t:"bar", n:"Slanted bar", o:{w:240, h:31, ends:"slant-end", slant:18}},
   {t:"bar", n:"Parallelogram", o:{w:260, h:31, ends:"parallelogram", segments:"2 1 1", gap:6, slant:14}}
 ];
@@ -207,7 +207,7 @@ const FIELDS = {
    ["style","Style","sel",[["simple","simple"],["segmented","with strip (double)"]]],
    ["inner_side","Strip side","sel",[["bottom","below"],["top","above"],["left","left"],["right","right"]],barStrip],
    ["inner_th","Strip thickness","num",null,barStrip],["inner_gap","Gap to strip","num",null,barStrip],
-   ["inner_segments","Strip segments (weights)","txt",null,barStrip],["inner_role","Strip colour (role)","sel",ROLES,barStrip]],
+   ["inner_segments","Strip segments (weights, 1 = continuous)","txt",null,barStrip],["inner_role","Strip colour (role)","sel",ROLES,barStrip]],
  button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["square","square"]]],["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
  text:[["label","Text","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  value:[["label","Sample value","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
