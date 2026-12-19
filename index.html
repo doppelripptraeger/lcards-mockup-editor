@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.19 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.20 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.19</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.20</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -90,6 +90,8 @@ label[for=p_width],label[for=p_height]{color:#93E1FF}
     <div class="pal" id="pal"></div>
     <h3 style="margin-top:14px">Bars</h3>
     <div class="pal" id="pal3"></div>
+    <h3 style="margin-top:14px">Icon buttons</h3>
+    <div class="pal" id="pal5"></div>
     <h3 style="margin-top:14px">Sliders</h3>
     <div class="pal" id="pal4"></div>
     <h3 style="margin-top:14px">Frames</h3>
@@ -180,7 +182,7 @@ const VALIGN = [["top","top"],["middle","middle"],["bottom","bottom"]];
 const TYPES = {
  elbow:  {n:"Elbow",  d:{w:320,h:130,role:"ui-primary",elbow_type:"header-left",style:"simple",bw:100,bh:31,ro:36,ri:18,gap:4,inner_bw:30,inner_bh:10,inner_role:"ui-secondary",inner_ro:"",inner_ri:"",label:"",size:14}},
  bar:    {n:"Bar",    d:{w:240,h:31,role:"ui-secondary",orientation:"horizontal",ends:"square",slant:18,segments:"1",gap:6,seg_roles:"",style:"simple",inner_side:"bottom",inner_th:6,inner_gap:4,inner_segments:"1",inner_role:"ui-tertiary"}},
- button: {n:"Button", d:{w:130,h:47,role:"card-button",shape:"round",label:"BUTTON",size:20,align:"right",valign:"middle",text_color:"auto"}},
+ button: {n:"Button", d:{w:130,h:47,role:"card-button",shape:"round",corner:7,label:"BUTTON",size:20,align:"right",valign:"middle",text_color:"auto",icon:"",icon_size:0}},
  text:   {n:"Text",   d:{w:220,h:34,role:"card-mid",label:"TITLE",size:26,align:"left",valign:"middle"}},
  value:  {n:"Value",  d:{w:120,h:34,role:"ui-secondary",label:"21.5 °C",size:24,align:"left",valign:"middle",entity:"sensor."}},
  table:  {n:"Table",  d:{w:320,h:96,role:"ui-secondary",size:18,rows:"TIME|DESTINATION|PLATFORM\n12:04|HANNOVER HBF|3\n12:34|MINDEN|2",columns:"70 * 80"}},
@@ -199,6 +201,13 @@ const PAL3 = [
   {t:"bar", n:"Slanted bar", o:{w:240, h:31, ends:"slant-end", slant:18}},
   {t:"bar", n:"Parallelogram", o:{w:260, h:31, ends:"parallelogram", segments:"2 1 1", gap:6, slant:14}}
 ];
+// Small buttons with an MDI icon and no label (lcards-button, preset icon)
+const ICONS = [["","none"],["mdi:plus","plus +"],["mdi:minus","minus −"],["mdi:menu-up","triangle up ▲"],["mdi:menu-down","triangle down ▼"],["mdi:menu-left","triangle left ◀"],["mdi:menu-right","triangle right ▶"],
+  ["mdi:arrow-up","arrow up"],["mdi:arrow-down","arrow down"],["mdi:arrow-left","arrow left"],["mdi:arrow-right","arrow right"],["mdi:chevron-up","chevron up"],["mdi:chevron-down","chevron down"],
+  ["mdi:stop","stop"],["mdi:play","play"],["mdi:pause","pause"],["custom","other MDI icon …"]];
+const iconBtn = (n, icon) => ({t:"button", n, o:{w:52, h:34, shape:"rounded", corner:7, label:"", icon, icon_size:0}});
+const PAL5 = [iconBtn("Plus","mdi:plus"), iconBtn("Minus","mdi:minus"), iconBtn("Up ▲","mdi:menu-up"), iconBtn("Down ▼","mdi:menu-down"),
+  iconBtn("Arrow up","mdi:arrow-up"), iconBtn("Stop","mdi:stop"), iconBtn("Arrow down","mdi:arrow-down"), iconBtn("Play","mdi:play")];
 // Sliders: the gauge (scale) and pills looks of custom:lcards-slider, flat and upright
 const PAL4 = [
   {t:"slider", n:"Slider (fill)"},
@@ -249,7 +258,12 @@ const FIELDS = {
    ["inner_role","Colour (role)","sel",ROLES,barStrip],["inner_side","Side","sel",[["bottom","below"],["top","above"],["left","left"],["right","right"]],barStrip],
    ["inner_th","Thickness","num",null,barStrip],["inner_gap","Gap to the bar","num",null,barStrip],
    ["stripmode","Split","sel",null,barStrip,e=>stripMode(e),(e,v)=>{ if(v==="continuous") e.inner_segments="1"; else if(v==="same") e.inner_segments="same"; }]],
- button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["square","square"]]],["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
+ button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["rounded","rounded corners"],["square","square"]]],
+   ["corner","Corner radius","num",null,e=>e.shape==="rounded"],
+   ["iconsel","Icon","sel",ICONS,null,e=>!e.icon?"":ICONS.some(i=>i[0]===e.icon)?e.icon:"custom",(e,v)=>{ if(v!=="custom") e.icon=v; else if(ICONS.some(i=>i[0]===e.icon)||!e.icon) e.icon="mdi:"; }],
+   ["icon","MDI icon name (e.g. mdi:lightbulb)","txt",null,e=>!!e.icon&&!ICONS.some(i=>i[0]===e.icon)],
+   ["icon_size","Icon size (px, 0 = auto)","num",null,e=>!!e.icon],
+   ["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
  text:[["label","Text","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  value:[["label","Sample value","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  table:[["rows","Content (lines, cells separated by |)","area"],["columns","Column widths (px or *)","txt"],["size","Font size","num"]],
@@ -503,6 +517,29 @@ function capPath(u0, len, T, r, atStart, P){
     ? `M${a}L${b}L${c2}L${d}A${r} ${r} 0 0 ${sw} ${P(u0,T-r).join(" ")}L${P(u0,r).join(" ")}A${r} ${r} 0 0 ${sw} ${a}Z`
     : `M${a}L${b}A${r} ${r} 0 0 ${sw} ${P(u0+len,r).join(" ")}L${P(u0+len,T-r).join(" ")}A${r} ${r} 0 0 ${sw} ${c2}L${d}Z`;
 }
+// A few common MDI icons drawn as shapes (the icon font cannot load here); others show their name
+function iconSvg(name, cx, cy, sz, fill){
+  const n = String(name).replace(/^mdi:/,""), t = Math.max(1.5, sz*0.14), hs = sz/2;
+  const P = pts => `<path d="M${pts.map(p=>p.join(" ")).join("L")}Z" fill="${fill}"/>`;
+  const R = (x,y,w,h) => `<rect x="${cx+x}" y="${cy+y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  const tri = r => { const a = hs*0.7, pts = [[0,-a*0.7],[a,a*0.5],[-a,a*0.5]].map(([u,v]) => { const c = Math.cos(r), s2 = Math.sin(r); return [cx+u*c-v*s2, cy+u*s2+v*c]; }); return P(pts); };
+  const arrow = r => { const c = Math.cos(r), s2 = Math.sin(r), m = ([u,v]) => [cx+u*c-v*s2, cy+u*s2+v*c];
+    return P([[-t/2,hs*0.8],[t/2,hs*0.8],[t/2,-hs*0.1],[hs*0.55,-hs*0.1],[0,-hs*0.8],[-hs*0.55,-hs*0.1],[-t/2,-hs*0.1]].map(m)); };
+  const chev = r => { const c = Math.cos(r), s2 = Math.sin(r), m = ([u,v]) => { const q = [cx+u*c-v*s2, cy+u*s2+v*c]; return q.join(" "); };
+    return `<path d="M${m([-hs*0.6,hs*0.3])}L${m([0,-hs*0.3])}L${m([hs*0.6,hs*0.3])}" fill="none" stroke="${fill}" stroke-width="${t}" stroke-linecap="round" stroke-linejoin="round"/>`; };
+  const D = Math.PI/2;
+  switch(n){
+    case "plus": return R(-hs*0.7,-t/2,hs*1.4,t) + R(-t/2,-hs*0.7,t,hs*1.4);
+    case "minus": return R(-hs*0.7,-t/2,hs*1.4,t);
+    case "menu-up": return tri(0); case "menu-down": return tri(Math.PI); case "menu-left": return tri(-D); case "menu-right": return tri(D);
+    case "arrow-up": return arrow(0); case "arrow-down": return arrow(Math.PI); case "arrow-left": return arrow(-D); case "arrow-right": return arrow(D);
+    case "chevron-up": return chev(0); case "chevron-down": return chev(Math.PI);
+    case "stop": return R(-hs*0.55,-hs*0.55,hs*1.1,hs*1.1);
+    case "play": return P([[cx-hs*0.45,cy-hs*0.6],[cx+hs*0.6,cy],[cx-hs*0.45,cy+hs*0.6]]);
+    case "pause": return R(-hs*0.5,-hs*0.6,hs*0.35,hs*1.2) + R(hs*0.15,-hs*0.6,hs*0.35,hs*1.2);
+  }
+  return `<text x="${cx}" y="${cy}" font-size="${Math.max(8,sz*0.32)}" fill="${fill}" text-anchor="middle" dominant-baseline="central">${esc(n||"?")}</text>`;
+}
 function shape(e){
   const {x,y,w,h} = e, c = col(e.role), O = $("outl").checked && !exporting;
   const ol = O ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#ffffff22" stroke-dasharray="3 3"/>` : "";
@@ -520,7 +557,14 @@ function shape(e){
   case "button":{
     const L=e.shape==="round"||e.shape==="round-left", R=e.shape==="round"||e.shape==="round-right";
     const pad = (e.align==="right"&&R)||(e.align==="left"&&L) ? Math.min(h/2,w/2)+2 : 8;
-    return `<path d="${pill(x,y,w,h,L,R)}" fill="${c}"/>`+(e.label?txt(x,y,w,h,e.label,e.size,e.align,onText(c,e.text_color),pad,e.valign):"");}
+    const tc = onText(c,e.text_color);
+    let s = e.shape==="rounded" ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.max(0,Math.min(+e.corner||0,w/2,h/2))}" fill="${c}"/>` : `<path d="${pill(x,y,w,h,L,R)}" fill="${c}"/>`;
+    if(e.icon){
+      const sz = +e.icon_size>0 ? +e.icon_size : Math.min(w,h)*0.62, side = e.label ? (L ? h/2 : 6) + sz/2 + 2 : w/2;
+      s += iconSvg(e.icon, x+side, y+h/2, sz, tc);
+    }
+    if(e.label) s += txt(x,y,w,h,e.label,e.size,e.align,tc,pad,e.valign);
+    return s;}
   case "text": case "value":
     return ol+txt(x,y,w,h,e.label,e.size,e.align,c==="none"?"#fff":c,2,e.valign);
   case "table":{
@@ -890,7 +934,7 @@ $("list").addEventListener("click", ev => {
 });
 
 // ── Palette with drag and drop ─────────────────────────────────────────────
-const PALS = [...PAL1, ...PAL3, ...PAL4, ...PAL2];
+const PALS = [...PAL1, ...PAL3, ...PAL5, ...PAL4, ...PAL2];
 const palDef = i => ({...JSON.parse(JSON.stringify(TYPES[PALS[i].t].d)), ...(PALS[i].o||{})});
 // Each tile shows a small drawing of what it inserts, in the preview theme
 function drawPalette(){
@@ -899,7 +943,7 @@ function drawPalette(){
     return `<button data-i="${i}" title="Drag onto the canvas"><svg viewBox="${-pad} ${-pad} ${d.w+2*pad} ${d.h+2*pad}" preserveAspectRatio="xMidYMid meet"><style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>${shape(e)}</svg><span>${esc(p.n)}</span></button>`;
   };
   let i0 = 0;
-  for(const [list, box] of [[PAL1,"pal"],[PAL3,"pal3"],[PAL4,"pal4"],[PAL2,"pal2"]]){ const base = i0; $(box).innerHTML = list.map((p,j)=>tile(p,base+j)).join(""); i0 += list.length; }
+  for(const [list, box] of [[PAL1,"pal"],[PAL3,"pal3"],[PAL5,"pal5"],[PAL4,"pal4"],[PAL2,"pal2"]]){ const base = i0; $(box).innerHTML = list.map((p,j)=>tile(p,base+j)).join(""); i0 += list.length; }
 }
 function newEl(i, x, y){
   const e = {id:nid++, type:PALS[i].t, x, y, ...palDef(i)};
@@ -908,7 +952,7 @@ function newEl(i, x, y){
 let pal = null;
 const ghost = $("ghost");
 function overSvg(ev){ const r = svg.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom; }
-for(const PALBOX of [$("pal"), $("pal3"), $("pal4"), $("pal2")]){
+for(const PALBOX of [$("pal"), $("pal3"), $("pal5"), $("pal4"), $("pal2")]){
 PALBOX.addEventListener("pointerdown", ev => {
   const b = ev.target.closest("button"); if(!b) return;
   pal = {i:+b.dataset.i, sx:ev.clientX, sy:ev.clientY, moved:false, e:null};
@@ -968,7 +1012,7 @@ $("props").addEventListener("change", ev => {
   const k = ev.target.dataset.k; if(!k || k==="bgop" || /^bg[xywh]$/.test(k)) return;
   if(k==="inner_ri" && ev.target.value===""){ const e0 = cur(); if(e0){ e0[k]=""; draw(); } }
   if(k==="mrole"){ if(ev.target.value){ for(const o of selEls()) o.role = ev.target.value; draw(); commit(); } return; }
-  commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation","track","segcount","segmode","stripmode","pointer","cap_start","cap_end"].includes(k)) drawProps();
+  commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation","track","segcount","segmode","stripmode","pointer","cap_start","cap_end","shape","iconsel"].includes(k)) drawProps();
 });
 $("props").addEventListener("click", ev => {
   const rp = ev.target.closest(".rp"); if(rp){ rpFor===rp ? closePicker() : openPicker(rp); return; }
@@ -1130,6 +1174,10 @@ function plan(){
     const o = {type:e.type, x:e.x, y:e.y, w:e.w, h:e.h, role:e.role};
     for(const f of FIELDS[e.type]) if(!f[6] && f[2]!=="head" && (!f[4] || f[4](e))) o[f[0]] = e[f[0]];
     delete o.inner_ro;
+    if(e.type==="button"){
+      if(e.icon && e.icon!=="mdi:"){ o.icon = e.icon; o.icon_size = +e.icon_size||0; } else { delete o.icon; delete o.icon_size; }
+      if(e.shape!=="rounded") delete o.corner;
+    }
     if(o.inner_ri==="" || o.inner_ri==null) delete o.inner_ri;
     if(e.type==="bar"){
       o.segments = String(e.segments||"1").trim() || "1";
@@ -1139,7 +1187,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.19",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.20",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1157,7 +1205,8 @@ function plan(){
    "#   pills: count/gap/radius = segments.count/gap/shape.radius, role → gradient.start, end_role → gradient.end, unfilled = unlit opacity.",
    "#   gauge: scale_min/max = style.track.display.min/max, major/minor = scale.tick_marks intervals, fill = progress_bar,",
    "#   pointer triangle = gauge.indicator; cap_start/cap_end/cap_role/corner = style.border caps and corner radius.",
-   "# button shape: round | round-left | round-right | square. align: left | center | right; valign: top | middle | bottom",
+   "# button icon = MDI icon (lcards-button with an icon; with no label preset icon), icon_size 0 = auto; shape rounded = corner radius.",
+   "# button shape: round | round-left | round-right | rounded | square. align: left | center | right; valign: top | middle | bottom",
    "#   (together they give the LCARdS text position, e.g. bottom-right).",
    "# table: rows = lines, cells separated by |; columns = widths in px, * shares the rest.",
    JSON.stringify(obj, null, 1)
@@ -1246,7 +1295,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.19, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.20, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
