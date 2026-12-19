@@ -1,4 +1,4 @@
-# measure_screen – measurement view v1.2 (path measure-screen-v12)
+# measure_screen – measurement view v1.3 (path measure-screen-v13)
 # Part of the LCARdS Mockup Editor (MIT). Based on lcars_h_Bildschirmmessung v1.2.
 #
 # PURPOSE: measure the target device BEFORE you sketch or build a view. Window size, pixel ratio,
@@ -21,10 +21,13 @@
 #   below. The theme sets --header-height and with it the top edge of the view (40 px with an
 #   HA-LCARS theme, 56 px without). Without the same line you measure a different top edge.
 #
-# TOP BLOCK (v1.1): the numbers for the LCARdS Mockup Editor, large: width × height of the view, and
+# TOP BLOCK (since v1.1): the numbers for the LCARdS Mockup Editor, large: width × height of the view, and
 #   below it the font scale and the top edge. Font scale above 100 % is shown in the accent colour.
-#   Type them into the editor (View > Width / Height) or paste the block into "Paste measurement".
-#   v1.2: the version of this view is shown at the top right of the block (MEASURE_SCREEN V1.2).
+#   The heading says so. Type them into the editor (View > Width / Height) or paste the block into "Paste measurement".
+#   v1.2: the version of this view is shown at the top right of the block.
+#   v1.3: heading and the two numbers in a FIXED light blue (#93E1FF = --lcards-blue-light), the same in
+#   every theme, so they are always easy to find. On very narrow screens the heading can run into the
+#   version.
 #
 # WHAT THE LINES SHOW (top to bottom)
 #   WINDOW            innerWidth × innerHeight of the browser window in CSS px
@@ -62,7 +65,7 @@
 #   Read-only: the view changes and switches nothing.
 # For LCARdS 2026.11.0 or newer, no custom:button-card, no helpers needed.
 type: custom:lcards-layout-view
-path: measure-screen-v12
+path: measure-screen-v13
 title: Measure
 icon: mdi:aspect-ratio
 subview: false
@@ -1029,19 +1032,19 @@ cards:
           background: transparent
     text:
       caption:
-        content: FOR THE EDITOR (WIDTH × HEIGHT)
+        content: TYPE THESE TWO NUMBERS INTO THE CORRESPONDING FIELDS IN THE LCARDS MOCKUP EDITOR
         show: true
         position: top-left
         font_size: 13
-        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        color: '#93E1FF'   # fixed, does not follow the theme
         padding:
           left: 4
       version:
-        content: MEASURE_SCREEN V1.2
+        content: MEASURE_SCREEN V1.3
         show: true
         position: top-right
         font_size: 13
-        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        color: '#93E1FF'   # fixed
         padding:
           right: 6
       size:
@@ -1064,7 +1067,7 @@ cards:
         show: true
         position: bottom-left
         font_size: 36
-        color: var(--lcars-ui-primary, var(--lcards-orange))
+        color: '#93E1FF'   # fixed, does not follow the theme
         padding:
           left: 4
           bottom: 2

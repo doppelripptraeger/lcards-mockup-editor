@@ -26,7 +26,7 @@ The size you sketch at must be the size of the view **on the device, in the app 
 1. **Add it as an extra view** to the dashboard that runs on the device: Dashboard → pencil → ⋮ → **Raw configuration editor**, paste the file as another entry under `views:` (mind the indentation). Or add a new view and paste it into that view's YAML editor.
 2. **Match the theme.** If your real view has a `theme:` line (for example `theme: LCARS TNG`), uncomment the same line in the measurement view. The theme sets the header height and with it the top edge of the view (40 px with an HA-LCARS theme, 56 px without).
 3. **Open it on the device**, in the app the dashboard will run in, **not in edit mode** (leave the editor with *Done*).
-4. **Read the top block** "FOR THE EDITOR": width × height in large figures (for example `1143 × 626`), with the font scale and the top edge below. Type the two numbers into the editor (no selection → **View** → Width / Height), or paste the block or the `VIEW` line into **Paste measurement** and click **Apply size**.
+4. **Read the top block** ("Type these two numbers …"): width × height in large figures (for example `1143 × 626`), with the font scale and the top edge below. Type the two numbers into the editor (no selection → **View** → Width / Height), or paste the block or the `VIEW` line into **Paste measurement** and click **Apply size**.
 5. **Check the font scale.** If it isn't 100 % (shown in the accent colour), the device enlarges all text (130 % means every font size appears 1.3× larger). Sketch with the sizes you want to see; **Paste measurement** adds a note to the plan so the builder divides the font sizes by that factor.
 6. Delete the view when you're done, or keep it for the next device.
 
