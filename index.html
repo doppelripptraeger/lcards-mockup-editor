@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.18 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.19 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.18</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.19</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -837,7 +837,16 @@ function dragMove(ev){
                  bw: o.w-1, bh: o.h-1, inner_bw: Math.max(1, iw-1), inner_bh: Math.max(1, ih-1)}[k];
     const min = /bw|bh/.test(k) ? 1 : 0;
     let nv = Math.max(min, Math.min(lim, Math.round(start+d)));
-    if(!noSnap && /bw|bh/.test(k)){ const sn = +$("snap").value; nv = Math.max(min, Math.min(lim, Math.round(nv/sn)*sn)); }
+    if(!noSnap && /bw|bh/.test(k)){
+      // The bar's edge on the canvas snaps to other elements' edges (with a guide), else to the grid
+      const vert = k==="bh"||k==="inner_bh", ax = vert ? "y" : "x", off = k.startsWith("inner") ? (vert ? o.bh : o.bw) + g : 0;
+      const pos = val => vert ? (f.top ? o.y+off+val : o.y+o.h-off-val) : (f.left ? o.x+off+val : o.x+o.w-off-val);
+      const skip = new Set([o.id]), at = pos(nv);
+      const hit = [snapOne(at, edges(ax, skip, true)), snapOne(at, edges(ax, skip, false))].filter(Boolean).sort((a,b)=>Math.abs(a.d)-Math.abs(b.d))[0];
+      if(hit){ guides.push({a:ax, v:hit.t}); nv = Math.round(nv + ((vert ? f.top : f.left) ? hit.d : -hit.d)); }
+      else { const sn = +$("snap").value; nv = Math.round(nv/sn)*sn; }
+      nv = Math.max(min, Math.min(lim, nv));
+    }
     e[k] = nv;
     $("selinfo").textContent = {ro:"Outer curve ",ri:"Inner curve ",inner_ri:"Inner elbow, inner curve ",bw:"Side bar width ",bh:"Top/bottom bar ",inner_bw:"Inner side bar width ",inner_bh:"Inner top/bottom bar "}[k] + e[k];
     draw(); return;
@@ -1130,7 +1139,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.18",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.19",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1237,7 +1246,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.18, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.19, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
