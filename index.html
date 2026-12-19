@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.26 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.27 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -15,6 +15,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 Antonio,"Aria
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--acc);color:#000;border:0;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;text-transform:uppercase;letter-spacing:.02em}
 button.g{background:#2b3040;color:var(--ink)}button.b{background:#c9a0dc}button[hidden]{display:none}
+#props .lead{margin:0 0 10px;padding:8px 10px;border-left:6px solid var(--sel);background:#5ec8ff14;border-radius:0 8px 8px 0}
+#props .lead select{font-size:16px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 input,select,textarea{background:#000;border:1px solid var(--line);border-radius:6px;padding:5px 7px;font-size:16px;width:100%}
 label{display:block;font-size:13px;color:var(--mut);text-transform:uppercase}
@@ -33,7 +35,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.26</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.27</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -199,12 +201,13 @@ const TYPES = {
 // Palette: the eight elements, then the four corners as segmented LCARdS elbows
 const PAL1 = [...["text","value","table","area"].map(t => ({t, n:TYPES[t].n})),
   {t:"text", n:"Version", o:{label:"V{version}", w:110, h:24, size:16, align:"right", role:"ui-secondary"}}];
-// Bars: horizontal, vertical, Picard column (stacked segments), bar with a strip, slanted ends
+// Bars: horizontal and vertical, single or double (bar + strip), segmented, slanted ends
 const PAL3 = [
   {t:"bar", n:"Bar"},
+  {t:"bar", n:"Bar, double", o:{w:300, h:30, style:"segmented", segments:"5 1 2", gap:6, inner_th:6, inner_gap:4, inner_segments:"same"}},
   {t:"bar", n:"Vertical bar", o:{orientation:"vertical", w:31, h:200}},
-  {t:"bar", n:"Picard column", o:{orientation:"vertical", w:44, h:300, segments:"4 1 2 1 3", gap:4, seg_roles:"ui-secondary ui-tertiary card-mid ui-quaternary"}},
-  {t:"bar", n:"Bar + strip", o:{w:300, h:30, style:"segmented", segments:"5 1 2", gap:6, inner_th:6, inner_gap:4, inner_segments:"same"}},
+  {t:"bar", n:"Vertical bar, double", o:{orientation:"vertical", w:44, h:240, style:"segmented", inner_side:"right", inner_th:10, inner_gap:4}},
+  {t:"bar", n:"Vertical bar, segments", o:{orientation:"vertical", w:44, h:300, segments:"4 1 2 1 3", gap:4, seg_roles:"ui-secondary ui-tertiary card-mid ui-quaternary"}},
   {t:"bar", n:"Slanted bar", o:{w:240, h:31, ends:"slant-end", slant:18}},
   {t:"bar", n:"Parallelogram", o:{w:260, h:31, ends:"parallelogram", segments:"2 1 1", gap:6, slant:14}}
 ];
@@ -236,6 +239,21 @@ const stripW = e => stripMode(e)==="same" ? e.segments : e.inner_segments;
 const SEGMODES = e => [["same","all in the colour above"],["alternate","alternate with a second colour"],...(segMode(e)==="custom"?[["custom","from the template ("+segRoles(e).length+" colours)"]]:[])];
 const STRIPMODES = e => [["continuous","continuous"],["same","split like the bar"],...(stripMode(e)==="custom"?[["custom","own split (from a plan)"]]:[])];
 const barStrip = e => e.style==="segmented";
+// Bar thicknesses across the bar: main bar, gap, strip. Changing one keeps the others; the main bar's outer edge stays put.
+function barGeo(e){
+  const hz = e.orientation!=="vertical", T = hz ? e.h : e.w, st = barStrip(e);
+  const it = st ? Math.max(1,Math.min(+e.inner_th||0, T-2)) : 0, ig = st ? Math.max(0,+e.inner_gap||0) : 0;
+  const atStart = st && (e.inner_side==="top"||e.inner_side==="left");
+  return {hz, T, it, ig, mt: Math.max(1, T-it-ig), atStart, start: hz ? e.y : e.x};
+}
+function setBarParts(e, mt, it, ig, from){
+  const o = from || e, g = barGeo(o), st = barStrip(e);
+  mt = Math.max(1, Math.round(mt)); it = Math.max(1, Math.round(it)); ig = Math.max(0, Math.round(ig));
+  const nT = st ? mt+it+ig : mt;
+  if(st){ e.inner_th = it; e.inner_gap = ig; }
+  const nStart = g.atStart ? g.start + g.T - nT : g.start;
+  if(g.hz){ e.h = nT; e.y = nStart; } else { e.w = nT; e.x = nStart; }
+}
 const PAL2 = ["header-left","header-right","footer-left","footer-right"].map(et => ({t:"elbow", n:et,
   o:{elbow_type:et, style:"segmented", w:360, h:160, bw:90, bh:20, ro:45, ri:22, gap:4, inner_bw:30, inner_bh:10}}));
 PAL2.push({t:"elbow", n:"single elbow"});   // the simple elbow; any frame can switch style
@@ -247,24 +265,26 @@ const segOK = e => e.style==="segmented" && e.elbow_type in CORNER_OF;
 const innerRo = e => Math.max(0, e.ri - Math.max(0,+e.gap||0));   // always concentric with the outer elbow
 const innerRi = e => { if(e.inner_ri!=="" && e.inner_ri!=null) return Math.max(0,+e.inner_ri); const ro = innerRo(e), bar = Math.min(e.inner_bw, e.inner_bh); return ro > bar ? ro - bar : ro/2; };
 const FIELDS = {
- elbow:[["elbow_type","Type (elbow.type)","sel",ELBOW_TYPES.map(t=>[t,t])],["style","Style","sel",[["simple","simple"],["segmented","segmented (double)"]]],
+ elbow:[["style","Single or double","sel",[["simple","single (simple)"],["segmented","double (segmented)"]]],["elbow_type","Type (elbow.type)","sel",ELBOW_TYPES.map(t=>[t,t])],
    ["_h1",e=>segOK(e)?"Outer elbow":"Elbow","head"],
    ["role","Colour (role)","sel",ROLES],["bw","Side bar width (bar_width)","num"],["bh","Top/bottom bar (bar_height)","num"],["ro","Outer curve","num"],["ri","Inner curve","num"],
    ["_h2","Inner elbow","head",null,segOK],
    ["gap","Gap to the outer elbow","num",null,segOK],["inner_role","Colour (role)","sel",ROLES,segOK],["inner_bw","Side bar width","num",null,segOK],["inner_bh","Top/bottom bar","num",null,segOK],
    ["inner_ri","Inner curve (empty = auto)","num",null,segOK],
    ["_h3","Label","head"],["label","Label in the side bar","txt"],["size","Font size","num"]],
- bar:[["_h1","Bar","head"],["role","Colour (role)","sel",ROLES],["orientation","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],
+ bar:[["style","Single or double","sel",[["simple","single"],["segmented","double (bar + strip)"]]],
+   ["_h1","Bar","head"],["role","Colour (role)","sel",ROLES],["orientation","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],
+   ["thick","Bar thickness (drag the blue handle)","num",null,null,e=>barGeo(e).mt,(e,v)=>{ const g=barGeo(e); setBarParts(e, v, g.it, g.ig); }],
    ["ends","Ends","sel",[["square","square"],["round","round both"],["round-start","round start (left/top)"],["round-end","round end (right/bottom)"],["slant-start","slanted start"],["slant-end","slanted end"],["parallelogram","parallelogram (every segment)"]]],
    ["slant","Slant (px)","num",null,e=>/slant|parallelogram/.test(e.ends)],
    ["segcount","Segments (drag the orange handles to change widths)","num",null,null,e=>nSegs(e.segments)||1,(e,v)=>{ const n=Math.max(1,Math.min(40,Math.round(v))); if(n!==(nSegs(e.segments)||1)) e.segments = Array(n).fill(1).join(" "); }],
    ["gap","Gap between segments","num",null,e=>nSegs(e.segments)>1||(barStrip(e)&&nSegs(stripW(e))>1)],
    ["segmode","Segment colours","sel",null,e=>nSegs(e.segments)>1,e=>segMode(e),(e,v)=>{ if(v==="same") e.seg_roles=""; else if(v==="alternate") e.seg_roles = e.role+" "+(e.role2||"ui-tertiary"); }],
    ["role2","Second colour","sel",ROLES,e=>nSegs(e.segments)>1&&segMode(e)==="alternate",e=>segRoles(e)[1]||"ui-tertiary",(e,v)=>{ e.role2=v; e.seg_roles = e.role+" "+v; }],
-   ["_h2","Strip","head"],
-   ["style","Strip","sel",[["simple","none"],["segmented","with strip (double line)"]]],
+   ["_h2","Strip (second line)","head",null,barStrip],
    ["inner_role","Colour (role)","sel",ROLES,barStrip],["inner_side","Side","sel",[["bottom","below"],["top","above"],["left","left"],["right","right"]],barStrip],
-   ["inner_th","Thickness","num",null,barStrip],["inner_gap","Gap to the bar","num",null,barStrip],
+   ["inner_th","Strip thickness (drag the blue handle)","num",null,barStrip,e=>barGeo(e).it,(e,v)=>{ const g=barGeo(e); setBarParts(e, g.mt, v, g.ig); }],
+   ["inner_gap","Gap to the bar","num",null,barStrip,e=>barGeo(e).ig,(e,v)=>{ const g=barGeo(e); setBarParts(e, g.mt, g.it, v); }],
    ["stripmode","Split","sel",null,barStrip,e=>stripMode(e),(e,v)=>{ if(v==="continuous") e.inner_segments="1"; else if(v==="same") e.inner_segments="same"; }]],
  button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["rounded","rounded corners"],["square","square"]]],
    ["corner","Corner radius","num",null,e=>e.shape==="rounded"],
@@ -620,7 +640,7 @@ function draw(){
       s += `<rect data-h="${d}" x="${e.x+e.w*fx-hs/2}" y="${e.y+e.h*fy-hs/2}" width="${hs}" height="${hs}" fill="#5ec8ff" stroke="#000" stroke-width="${k}" style="cursor:${cr[d]}-resize"/>`;
     for(const sh of segHandles(e)) s += `<rect data-sg="${sh.j}" x="${sh.x-4*k}" y="${sh.y-7*k}" width="${8*k}" height="${14*k}" rx="${2*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:${sh.hz?"ew":"ns"}-resize"><title>Drag to change the segment widths</title></rect>`;
     for(const r of radHandles(e)){
-      const t = {ro:"Outer curve",ri:"Inner curve",inner_ri:"Inner elbow, inner curve",bw:"Side bar width",bh:"Top/bottom bar height",inner_bw:"Inner side bar width",inner_bh:"Inner top/bottom bar height"}[r.key];
+      const t = {bt:"Bar thickness",it:"Strip thickness",ro:"Outer curve",ri:"Inner curve",inner_ri:"Inner elbow, inner curve",bw:"Side bar width",bh:"Top/bottom bar height",inner_bw:"Inner side bar width",inner_bh:"Inner top/bottom bar height"}[r.key];
       s += r.bar
         ? `<rect data-r="${r.key}" x="${r.x-(r.ax==="u"?3:8)*k}" y="${r.y-(r.ax==="u"?8:3)*k}" width="${(r.ax==="u"?6:16)*k}" height="${(r.ax==="u"?16:6)*k}" rx="${2*k}" fill="#5ec8ff" stroke="#000" stroke-width="${k}" style="cursor:${r.ax==="u"?"ew":"ns"}-resize"><title>${t}: drag</title></rect>`
         : `<circle data-r="${r.key}" cx="${r.x}" cy="${r.y}" r="${6*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:ew-resize"><title>${t}: drag</title></circle>`;
@@ -646,6 +666,13 @@ function segHandles(e){
   return sg.slice(0,-1).map(([u,l],j) => { const m = u+l+g/2; return hz ? {j, hz, x:e.x+m, y:e.y+e.h/2} : {j, hz, x:e.x+e.w/2, y:e.y+m}; });
 }
 function radHandles(e){
+  if(e.type==="bar" && barStrip(e)){
+    // Blue handles: inner edge of the main bar (its thickness) and outer edge of the strip (its thickness)
+    const g = barGeo(e), s = g.atStart ? -1 : 1, anchor = g.atStart ? g.start + g.T : g.start;
+    const pBt = anchor + s*g.mt, pIt = anchor + s*(g.mt+g.ig+g.it);
+    return g.hz ? [{key:"bt", ax:"v", bar:1, x:e.x+e.w*0.3, y:pBt}, {key:"it", ax:"v", bar:1, x:e.x+e.w*0.3, y:pIt}]
+                : [{key:"bt", ax:"u", bar:1, x:pBt, y:e.y+e.h*0.3}, {key:"it", ax:"u", bar:1, x:pIt, y:e.y+e.h*0.3}];
+  }
   const f = elbowFrame(e); if(!f) return [];
   const bw = Math.min(e.bw,e.w), bh = Math.min(e.bh,e.h);
   const hs = [{key:"ro", ax:"u", x:f.X(Math.max(0,e.ro)), y:f.Y(0)}, {key:"ri", ax:"u", x:f.X(bw+Math.max(0,e.ri)), y:f.Y(bh)},
@@ -749,9 +776,11 @@ function drawProps(){
   }
   const isText = e.type==="text"||e.type==="value"||e.type==="table";
   const role = ["role", isText ? "Text colour (role)" : "Colour (role)", "sel", ROLES];
-  P.innerHTML = `<h3>${esc(TYPES[e.type].n)}</h3><div class="f">`+
+  // Single or double comes first for bars and elbows, above position and size
+  const lead = FIELDS[e.type][0]?.[0]==="style" ? FIELDS[e.type][0] : null;
+  P.innerHTML = `<h3>${esc(TYPES[e.type].n)}</h3>`+(lead ? `<div class="lead">${field(lead, e.style, e)}</div>` : "")+`<div class="f">`+
     field(["x","X","num"],e.x)+field(["y","Y","num"],e.y)+field(["w","Width","num"],e.w)+field(["h","Height","num"],e.h)+
-    (FIELDS[e.type].some(f=>f[0]==="role") ? "" : field(role,e.role,e))+FIELDS[e.type].filter(f=>!f[4]||f[4](e)).map(f=>field(f.length>3&&f[3]===null&&{segmode:1,stripmode:1}[f[0]] ? [f[0],f[1],f[2],f[0]==="segmode"?SEGMODES:STRIPMODES] : f, f[5] ? f[5](e) : e[f[0]], e)).join("")+COMMON_TAIL.map(f=>field(f,e[f[0]]??"")).join("")+
+    (FIELDS[e.type].some(f=>f[0]==="role") ? "" : field(role,e.role,e))+FIELDS[e.type].filter(f=>f!==lead && (!f[4]||f[4](e))).map(f=>field(f.length>3&&f[3]===null&&{segmode:1,stripmode:1}[f[0]] ? [f[0],f[1],f[2],f[0]==="segmode"?SEGMODES:STRIPMODES] : f, f[5] ? f[5](e) : e[f[0]], e)).join("")+COMMON_TAIL.map(f=>field(f,e[f[0]]??"")).join("")+
     `</div>${e.type==="bar" && S.elements.some(o=>o.type==="elbow"&&segOK(o)) ? `<div class="row"><button class="g" id="match">Match nearest segmented elbow</button></div><p class="hint">Takes thickness, gap, strip and colours from the closest segmented elbow and lines the bar up with its arm (or its side bar, if the bar is upright).</p>` : ""}
     <div class="row"><button class="g" id="fwd">Bring forward</button><button class="g" id="bwd">Send back</button></div>
     <div class="row"><button class="g" id="dup">Duplicate</button><button class="g" id="del">Delete</button></div>
@@ -881,6 +910,21 @@ function dragMove(ev){
     const lens = [...drag.lens]; lens[j] = na; lens[j+1] = tot-na;
     e.segments = lens.map(v => Math.round(v)).join(" ");
     $("selinfo").textContent = "Segment " + (j+1) + ": " + na + " px · segment " + (j+2) + ": " + Math.round(tot-na) + " px";
+    draw(); return;
+  }
+  if(drag.m==="rad" && o.type==="bar"){
+    const g = barGeo(o), s = g.atStart ? -1 : 1, anchor = g.atStart ? g.start + g.T : g.start, k = drag.key;
+    const d = s * (g.hz ? dy : dx), base = k==="bt" ? g.mt : g.it, off = k==="bt" ? 0 : g.mt + g.ig;
+    let nv = Math.max(1, Math.round(base + d));
+    if(!noSnap){
+      const ax = g.hz ? "y" : "x", skip = new Set([o.id]), at = anchor + s*(off+nv);
+      const hit = [snapOne(at, edges(ax, skip, true)), snapOne(at, edges(ax, skip, false))].filter(Boolean).sort((a,b)=>Math.abs(a.d)-Math.abs(b.d))[0];
+      if(hit){ guides.push({a:ax, v:hit.t}); nv = Math.round(nv + s*hit.d); }
+      else { const sn = +$("snap").value; nv = Math.round(nv/sn)*sn; }
+      nv = Math.max(1, nv);
+    }
+    if(k==="bt") setBarParts(e, nv, g.it, g.ig, o); else setBarParts(e, g.mt, nv, g.ig, o);
+    $("selinfo").textContent = (k==="bt" ? "Bar thickness " : "Strip thickness ") + nv;
     draw(); return;
   }
   if(drag.m==="rad"){
@@ -1031,7 +1075,7 @@ $("props").addEventListener("change", ev => {
   const k = ev.target.dataset.k; if(!k || k==="bgop" || /^bg[xywh]$/.test(k)) return;
   if(k==="inner_ri" && ev.target.value===""){ const e0 = cur(); if(e0){ e0[k]=""; draw(); } }
   if(k==="mrole"){ if(ev.target.value){ for(const o of selEls()) o.role = ev.target.value; draw(); commit(); } return; }
-  commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation","track","segcount","segmode","stripmode","pointer","cap_start","cap_end","shape","iconsel"].includes(k)) drawProps();
+  commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation","track","segcount","segmode","stripmode","pointer","cap_start","cap_end","shape","iconsel","thick","inner_th","inner_gap","inner_side"].includes(k)) drawProps();
 });
 $("props").addEventListener("click", ev => {
   const rp = ev.target.closest(".rp"); if(rp){ rpFor===rp ? closePicker() : openPicker(rp); return; }
@@ -1242,12 +1286,12 @@ function plan(){
     if(e.type==="bar"){
       o.segments = String(e.segments||"1").trim() || "1";
       if(nSegs(e.segments)>1 && segRoles(e).length) o.seg_roles = e.seg_roles;
-      if(barStrip(e)) o.inner_segments = stripMode(e)==="same" ? "same" : (e.inner_segments||"1");
+      if(barStrip(e)){ o.inner_segments = stripMode(e)==="same" ? "same" : (e.inner_segments||"1"); const g = barGeo(e); o.inner_th = g.it; o.inner_gap = g.ig; }
     }
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.26",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.27",
     view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1372,7 +1416,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.26, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.27, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
