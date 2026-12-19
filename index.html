@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<!-- LCARdS Mockup Editor v2.1 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LCARdS Mockup Editor</title>
+<meta name="claude:search" content="A sketch tool for Star Trek style LCARS screens. You set a screen size, drag elbows, bars, buttons, text, tables and sliders onto a black canvas, place them to the pixel with snapping, and colour them by theme role. The result is copied as a text layout plan. Similar to a wireframe or mockup editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--pan:#0d0f14;--line:#272b36;--ink:#f3e3c3;--mut:#9b9aae;--acc:#ff9c63;--b2:#c9a0dc;--sel:#5ec8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 Antonio,"Arial Narrow",sans-serif;height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--acc);color:#000;border:0;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;text-transform:uppercase;letter-spacing:.02em}
+button.g{background:#2b3040;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+input,select,textarea{background:#000;border:1px solid var(--line);border-radius:6px;padding:5px 7px;font-size:16px;width:100%}
+label{display:block;font-size:13px;color:var(--mut);text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:var(--pan);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:stretch;gap:4px;margin-right:8px}
+.logo i{display:block;width:36px;border-radius:18px 0 0 18px;background:var(--acc)}
+.logo b{font-size:24px;font-weight:700;letter-spacing:.04em;padding:0 6px}
+.logo small{font-size:13px;color:var(--mut);align-self:center}
+header .sp{flex:1}
+header select{width:auto}
+</style>
+<header>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.1</small></div>
+  <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+  <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
+  <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
+  <select id="snap" aria-label="Grid"><option value="1">Grid 1 px</option><option value="2">Grid 2 px</option><option value="5">Grid 5 px</option><option value="10">Grid 10 px</option></select>
+  <select id="gap" aria-label="Gap"><option value="0">Gap off</option><option value="4">Gap 4 px</option><option value="6" selected>Gap 6 px</option><option value="8">Gap 8 px</option><option value="10">Gap 10 px</option></select>
+  <label style="display:flex;gap:6px;align-items:center;font-size:15px"><input type="checkbox" id="outl" checked style="width:auto">Outlines</label>
+  <span class="sp"></span>
+  <button class="g" id="bgbtn">Trace image</button>
+  <input type="file" id="bgfile" accept="image/*" hidden>
+  <button class="g" id="load">Load plan</button>
+  <button class="g" id="neu">New</button>
+  <button id="exp">Copy plan</button>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:210px minmax(0,1fr) 290px;min-height:0}
+aside{background:var(--pan);overflow:auto;padding:10px;border-right:1px solid var(--line)}
+aside.r{border-right:0;border-left:1px solid var(--line)}
+aside h3{margin:6px 0 8px;font-size:15px;color:var(--acc);text-transform:uppercase;letter-spacing:.05em}
+.pal{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pal button{touch-action:none;display:grid;gap:3px;padding:5px;border-radius:6px;background:#000;border:1px solid var(--line);color:var(--ink);font-size:13px;min-height:0;text-transform:none;letter-spacing:0}
+.pal button:hover{border-color:var(--sel)}
+.pal svg{width:100%;height:42px;display:block;pointer-events:none}
+.pal span{pointer-events:none}
+#list{list-style:none;margin:0;padding:0;font-size:15px}
+#list li{padding:5px 6px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:6px}
+#list li span{color:var(--mut)}
+#list li.on{background:#1b2232;color:var(--sel)}
+.hint{font-size:13px;color:var(--mut);margin-top:10px}
+#stage{overflow:auto;display:grid;place-items:center;padding:20px;background:#07080b;touch-action:none}
+#svg{display:block;background:#000;box-shadow:0 0 0 1px #343a48;user-select:none}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px 8px;margin-bottom:10px}
+.f .w{grid-column:1/-1}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.row button{flex:1}
+textarea{min-height:90px;resize:vertical;font-size:15px}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:auto minmax(320px,1fr) auto;overflow:auto}aside{border:0}.pal{grid-template-columns:repeat(4,1fr)}}
+</style>
+<main>
+  <aside>
+    <h3>Elements</h3>
+    <div class="pal" id="pal"></div>
+    <h3 style="margin-top:14px">Frames</h3>
+    <div class="pal" id="pal2"></div>
+    <h3 style="margin-top:16px">Layers</h3>
+    <ul id="list"></ul>
+    <p class="hint">Drag elements onto the canvas (a click drops one in the middle). Topmost layer first. Handles resize; hold Alt while dragging to turn snapping off. Arrow keys move 1 px, with Shift 10 px, with Alt they resize. Ctrl+C / Ctrl+V / Ctrl+X, Ctrl+D duplicates, Del deletes.</p>
+  </aside>
+  <div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <aside class="r" id="props"></aside>
+</main>
+
+<style>
+footer{display:flex;flex-wrap:wrap;gap:16px;padding:5px 12px;background:var(--pan);border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+footer b{color:var(--ink);font-weight:400}
+#ghost{position:fixed;pointer-events:none;z-index:8;border:2px dashed #5ec8ff;background:#5ec8ff22;color:#5ec8ff;font-size:14px;padding:2px 6px;display:none}
+#dlg{position:fixed;inset:0;background:#000c;display:none;place-items:center;z-index:9;padding:16px}
+#dlg.on{display:grid}
+#dlg>div{background:var(--pan);border:1px solid var(--line);border-left:24px solid var(--acc);border-radius:24px 8px 8px 24px;padding:16px;width:min(760px,100%)}
+#dlg h2{margin:0 0 8px;font-size:22px;text-transform:uppercase;color:var(--acc)}
+#dlg textarea{min-height:46vh;font:13px/1.4 ui-monospace,Consolas,monospace}
+#dlg p{margin:6px 0;font-size:15px;color:var(--mut)}
+</style>
+<footer>
+  <span>Pointer <b id="pos">–</b></span>
+  <span>Selection <b id="selinfo">–</b></span>
+  <span id="msg"></span>
+</footer>
+<div id="ghost"></div>
+<div id="dlg" role="dialog" aria-modal="true"><div>
+  <h2 id="dlgt"></h2><p id="dlgp"></p>
+  <textarea id="dlgx" spellcheck="false"></textarea>
+  <div class="row"><button id="dlgok"></button><button class="g" id="dlgno">Close</button></div>
+</div></div>
+
+<script>
+{
+// ── Themes: 8 role colours per HA-LCARS theme (resolved, dark mode) ───────
+// Order: ui-primary, ui-secondary, ui-tertiary, ui-quaternary, card-top, card-mid, card-button, card-bottom
+const THEMES = {
+ "LCARS TNG":["#f5deb3","#ffcc66","#cc99cc","#444a77","#f5deb3","#c5b358","#ffbb33","#f5deb3"],
+ "LCARS TNGbuttons":["#f5cd9f","#ffcc66","#cc99cc","#444a77","#f5cd9f","#ffcc99","#ffcc66","#efc861"],
+ "LCARS Classic":["#ffe399","#ffe399","#ff2200","#666688","#5588ff","#88ccff","#88ccff","#88ccff"],
+ "LCARS 25C":["#6d748c","#B6B6C1","#e7442a","#6d748c","#2f3749","#6d748c","#B6B6C1","#2f3749"],
+ "LCARS Transporter":["#2C374B","#6E748C","#FA6851","#2C374B","#51596C","#51596C","#2A7092","#2C374B"],
+ "LCARS Picard [LCARdS Blue Accent]":["#6d748c","#9ea5ba","#37a6d1","#2f3749","#52596e","#37a6d1","#37a6d1","#2f3749"],
+ "LCARS Picard [LCARdS Red Accent]":["#6d748c","#9ea5ba","#e7442a","#2f3749","#52596e","#ff6753","#ff6753","#2f3749"],
+ "LCARS Picard I":["#9FA5BD","#656B83","#E7432A","#656B83","#656B83","#E5960C","#E7432A","#30374A"],
+ "LCARS Picard II":["#6efaf9","#21bece","#e1915c","#012556","#e2c599","#21bece","#21bece","#012556"],
+ "LCARS Zeldaar":["#ddbbff","#ffcc99","#cc6666","#774477","#7788ff","#ffe399","#cc88ff","#cc6666"],
+ "LCARS Lower Decks I":["#ffaa00","#ffeecc","#ff7700","#91550b","#ff4400","#ffaa44","#ffaa44","#ffcc99"],
+ "LCARS Lower Decks II":["#ffaa00","#ffeecc","#ff7700","#91550b","#ff7700","#d0b0a0","#ffcc99","#fff5c7"],
+ "LCARS Modern":["#ddbbff","#aaaaff","#ffaa00","#666688","#ffaa00","#9996BA","#666688","#aaaaff"],
+ "LCARS Kronos":["#ff2200","#ffaa00","#ff7700","#930a00","#ff2200","#ff4400","#ff4400","#ff8866"],
+ "LCARS Default":["#ffbbaa","#cc88ff","#dd4444","#666688","#7788ff","#dd4444","#dd4444","#666688"],
+ "LCARS Breen":["#288855","#229a6c","#88de90","#0f5616","#229a6c","#0f5616","#88de90","#37bd76"],
+ "LCARS Cardassia":["#288855","#996699","#88ffff","#4f1a23","#66ccff","#4f1a23","#4f1a23","#663366"],
+ "LCARS Navigation":["#827A53","#CDB972","#F7EE51","#827A53","#B8A666","#6499FF","#827A53","#827A53"],
+ "LCARS Nemesis Blue":["#2255ff","#ccaa88","#ff7744","#444a77","#aaaaff","#88ccff","#ffcc99","#5588ff"],
+ "LCARS Romulus":["#33cc99","#cc88ff","#ff7700","#0f5616","#cc2233","#cc88ff","#aaaaff","#88ffff"],
+ "LCARS Red Alert":["#cc2233","#dfdfdf","#ff0000","#360000","#bf1b1b","#9d361e","#d66a60","#91311c"]
+};
+const ROLES = [
+ ["ui-primary","ui-primary – what is active"],["ui-secondary","ui-secondary"],["ui-tertiary","ui-tertiary"],
+ ["ui-quaternary","ui-quaternary"],["card-top","card-top"],["card-mid","card-mid"],
+ ["card-button","card-button – command"],["card-bottom","card-bottom – unavailable"],["black","black"],["none","no colour"]];
+const RI = {"ui-primary":0,"ui-secondary":1,"ui-tertiary":2,"ui-quaternary":3,"card-top":4,"card-mid":5,"card-button":6,"card-bottom":7};
+const ALIGN = [["left","left"],["center","center"],["right","right"]];
+
+// ── Element types ──────────────────────────────────────────────────────────
+const TYPES = {
+ elbow:  {n:"Elbow",  d:{w:320,h:130,role:"ui-primary",elbow_type:"header-left",style:"simple",bw:100,bh:31,ro:36,ri:18,gap:4,inner_bw:30,inner_bh:10,inner_role:"ui-secondary",label:"",size:14}},
+ bar:    {n:"Bar",    d:{w:240,h:31,role:"ui-secondary"}},
+ button: {n:"Button", d:{w:130,h:47,role:"card-button",shape:"round",label:"BUTTON",size:20,align:"right",text_color:"auto"}},
+ text:   {n:"Text",   d:{w:220,h:34,role:"card-mid",label:"TITLE",size:26,align:"left"}},
+ value:  {n:"Value",  d:{w:120,h:34,role:"ui-secondary",label:"21.5 °C",size:24,align:"left",entity:"sensor."}},
+ table:  {n:"Table",  d:{w:320,h:96,role:"ui-secondary",size:18,rows:"TIME|DESTINATION|PLATFORM\n12:04|HANNOVER HBF|3\n12:34|MINDEN|2",columns:"70 * 80"}},
+ slider: {n:"Slider", d:{w:240,h:40,role:"ui-tertiary",direction:"horizontal",value:60}},
+ area:   {n:"Area",   d:{w:240,h:160,role:"ui-quaternary",label:"MAP / CHART",size:20}}
+};
+// Palette: the eight elements, then the four corners as segmented LCARdS elbows
+const PAL1 = ["elbow","bar","button","text","value","table","slider","area"].map(t => ({t, n:TYPES[t].n}));
+const PAL2 = ["header-left","header-right","footer-left","footer-right"].map(et => ({t:"elbow", n:et,
+  o:{elbow_type:et, style:"segmented", w:360, h:160, bw:90, bh:20, ro:45, ri:22, gap:4, inner_bw:30, inner_bh:10}}));
+const ELBOW_TYPES = ["header-left","header-right","footer-left","footer-right","header-contained","footer-contained","header-open","footer-open"];
+const CORNER_OF = {"header-left":"tl","header-right":"tr","footer-left":"bl","footer-right":"br"};
+const segOK = e => e.style==="segmented" && e.elbow_type in CORNER_OF;
+const FIELDS = {
+ elbow:[["elbow_type","Type (elbow.type)","sel",ELBOW_TYPES.map(t=>[t,t])],["style","Style","sel",[["simple","simple"],["segmented","segmented (double)"]]],
+   ["bw","Side bar width (bar_width)","num"],["bh","Top/bottom bar (bar_height)","num"],["ro","Outer curve","num"],["ri","Inner curve","num"],
+   ["gap","Gap to inner elbow","num",null,segOK],["inner_bw","Inner bar_width","num",null,segOK],["inner_bh","Inner bar_height","num",null,segOK],["inner_role","Inner colour (role)","sel",ROLES,segOK],
+   ["label","Label in the side bar","txt"],["size","Font size","num"]],
+ bar:[],
+ button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["square","square"]]],["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
+ text:[["label","Text","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN]],
+ value:[["label","Sample value","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN]],
+ table:[["rows","Content (lines, cells separated by |)","area"],["columns","Column widths (px or *)","txt"],["size","Font size","num"]],
+ slider:[["direction","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],["value","Sample position %","num"]],
+ area:[["label","Name / content","txt"],["size","Font size","num"]]
+};
+const COMMON_TAIL = [["entity","Entity","txt"],["tap","On tap","txt"],["note","Note for the AI","area"]];
+
+// ── Migration of v1 (German) saves and plans ───────────────────────────────
+const OLD_TYPE = {ellbogen:"elbow",balken:"bar",knopf:"button",text:"text",wert:"value",tabelle:"table",regler:"slider",bereich:"area"};
+const OLD_KEY = {typ:"type",b:"w",rolle:"role",text:"label",gr:"size",ausr:"align",ent:"entity",aktion:"tap",notiz:"note",ecke:"corner",ra:"ro",form:"shape",schrift:"text_color",inhalt:"rows",spalten:"columns",richtung:"direction",wert:"value"};
+const OLD_VAL = {
+ corner:{ol:"tl",or:"tr",ul:"bl",ur:"br"}, align:{l:"left",m:"center",r:"right"},
+ shape:{rund:"round",rl:"round-left",rr:"round-right",eckig:"square"}, text_color:{dunkel:"dark",hell:"light"},
+ direction:{h:"horizontal",v:"vertical"}, role:{schwarz:"black",keine:"none"}};
+function migrate(o){
+  if(!o) return o;
+  if(Array.isArray(o.elemente)){
+    o = {view:o.ansicht, width:o.breite, height:o.hoehe, theme:o.vorschau_design||o.design, notes:o.hinweise, elements:o.elemente.map(e => {
+      const n = {};
+      for(const [k,v] of Object.entries(e)) n[OLD_KEY[k]||k] = v;
+      n.type = OLD_TYPE[n.type] || n.type;
+      for(const [k,m] of Object.entries(OLD_VAL)) if(n[k] in m) n[k] = m[n[k]];
+      return n;
+    })};
+  }
+  if(o.preview_theme && !o.theme) o.theme = o.preview_theme;
+  return o;
+}
+
+// ── State ──────────────────────────────────────────────────────────────────
+const $ = i => document.getElementById(i);
+const svg = $("svg"), stage = $("stage");
+const KEY = "lcards-mockup-v1";
+let S, sel = null, nid = 1, hist = [], hi = -1, zoom = 1, bg = null;
+
+function sample(){
+  return {view:"Example", width:1143, height:626, theme:"LCARS TNG", notes:"Example sketch – clear it with “New”.", elements:[
+   {id:1,type:"elbow",x:0,y:20,w:520,h:150,role:"ui-primary",elbow_type:"header-left",style:"simple",bw:100,bh:31,ro:36,ri:18,label:"V1.0",size:14},
+   {id:2,type:"bar",x:526,y:20,w:90,h:31,role:"ui-tertiary"},
+   {id:3,type:"bar",x:622,y:20,w:521,h:31,role:"ui-secondary"},
+   {id:4,type:"text",x:116,y:60,w:300,h:40,role:"card-mid",label:"STATUS",size:34,align:"left"},
+   {id:5,type:"button",x:0,y:176,w:100,h:60,role:"card-button",shape:"square",label:"LIGHTS",size:20,align:"right",text_color:"auto"},
+   {id:6,type:"button",x:0,y:242,w:100,h:60,role:"ui-quaternary",shape:"square",label:"BLINDS",size:20,align:"right",text_color:"auto"},
+   {id:7,type:"table",x:116,y:180,w:360,h:96,role:"ui-secondary",size:20,rows:"TIME|DESTINATION|PLATFORM\n12:04|HANNOVER HBF|3\n12:34|MINDEN|2",columns:"70 * 90"},
+   {id:8,type:"button",x:520,y:180,w:160,h:47,role:"ui-primary",shape:"round",label:"RADIOEINS",size:20,align:"right",text_color:"auto"},
+   {id:9,type:"slider",x:520,y:240,w:260,h:36,role:"ui-tertiary",direction:"horizontal",value:55}
+  ]};
+}
+
+function load(){
+  try{ const t = localStorage.getItem(KEY); if(t) return migrate(JSON.parse(t)); }catch(e){}
+  return null;
+}
+function persist(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+  window.claude?.hot?.snapshot?.(() => S);
+}
+function fix(s){
+  const C2T = {tl:"header-left",tr:"header-right",bl:"footer-left",br:"footer-right"};
+  s.elements = (s.elements||[]).filter(e => TYPES[e.type]).map(e => {
+    if(e.type==="elbow" && e.corner && !e.elbow_type){ e = {...e, elbow_type:C2T[e.corner]||"header-left"}; delete e.corner; }
+    return {...TYPES[e.type].d, ...e, id: e.id || nid++};
+  });
+  nid = Math.max(1, ...s.elements.map(e => e.id)) + 1;
+  if(!THEMES[s.theme]) s.theme = "LCARS TNG";
+  s.width = +s.width || 1143; s.height = +s.height || 626;
+  return s;
+}
+function commit(){
+  hist = hist.slice(0, hi+1); hist.push(JSON.stringify(S)); hi = hist.length-1;
+  if(hist.length > 200){ hist.shift(); hi--; }
+  persist();
+}
+function restore(t){ S = JSON.parse(t); if(sel && !S.elements.find(e=>e.id===sel)) sel=null; drawPalette(); drawAll(); persist(); }
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col = r => r==="black" ? "#000" : r==="none" ? "none" : (THEMES[S.theme][RI[r]] || "#888");
+function onText(hex, mode){
+  if(mode==="dark") return "#000"; if(mode==="light") return "#fff";
+  if(!hex || hex[0]!=="#") return "#fff";
+  const n = parseInt(hex.slice(1,7),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  return (0.299*r+0.587*g+0.114*b) > 140 ? "#000" : "#fff";
+}
+const up = s => String(s ?? "").toUpperCase();
+function txt(x,y,w,h,s,fs,al,fill,pad=8){
+  const a = al==="center" ? "middle" : al==="right" ? "end" : "start";
+  const tx = al==="center" ? x+w/2 : al==="right" ? x+w-pad : x+pad;
+  return `<text x="${tx}" y="${y+h/2}" font-size="${fs}" fill="${fill}" text-anchor="${a}" dominant-baseline="central">${esc(up(s))}</text>`;
+}
+function pill(x,y,w,h,L,R){
+  const r=Math.min(h/2,w/2), a=L?r:0, b=R?r:0;
+  return `M${x+a} ${y}H${x+w-b}`+(R?`A${r} ${h/2} 0 0 1 ${x+w-b} ${y+h}`:`V${y+h}`)+`H${x+a}`+(L?`A${r} ${h/2} 0 0 1 ${x+a} ${y}`:`V${y}`)+"Z";
+}
+function cols(spec, n, w){
+  const t = String(spec||"").trim().split(/\s+/).filter(Boolean);
+  const arr = []; for(let i=0;i<n;i++) arr.push(t[i]||"*");
+  const fixed = arr.reduce((s,v)=>s+(v==="*"?0:(+v||0)),0), stars = arr.filter(v=>v==="*").length;
+  const rest = Math.max(0, w-fixed)/(stars||1);
+  return arr.map(v => v==="*" ? rest : (+v||0));
+}
+
+// ── Drawing ────────────────────────────────────────────────────────────────
+// One elbow, drawn as for corner tl in local coordinates, then mirrored for the other corners
+function elbowSvg(x,y,w,h,bw,bh,ro,ri,corner,fill){
+  if(w<=0||h<=0) return "";
+  bw=Math.min(bw,w); bh=Math.min(bh,h);
+  const R=Math.max(0,Math.min(ro,w,h)), r=Math.max(0,Math.min(ri,w-bw,h-bh));
+  const d=`M0 ${h}L0 ${R}A${R} ${R} 0 0 1 ${R} 0L${w} 0L${w} ${bh}L${bw+r} ${bh}A${r} ${r} 0 0 0 ${bw} ${bh+r}L${bw} ${h}Z`;
+  const tf={tl:`translate(${x} ${y})`,tr:`translate(${x+w} ${y}) scale(-1 1)`,bl:`translate(${x} ${y+h}) scale(1 -1)`,br:`translate(${x+w} ${y+h}) scale(-1 -1)`}[corner];
+  return `<path d="${d}" transform="${tf}" fill="${fill}"/>`;
+}
+// lcards-elbow: corners (simple or segmented), contained (elbows at both ends), open (plain bar)
+function elbowCard(e, c){
+  const {x,y,w,h} = e, t = e.elbow_type || "header-left", top = t.startsWith("header");
+  if(t.endsWith("-open")) return `<rect x="${x}" y="${top?y:y+h-Math.min(e.bh,h)}" width="${w}" height="${Math.min(e.bh,h)}" fill="${c}"/>`;
+  if(t.endsWith("-contained")){
+    const hw = w/2;
+    return elbowSvg(x,y,hw+0.5,h,e.bw,e.bh,e.ro,e.ri,top?"tl":"bl",c) + elbowSvg(x+hw-0.5,y,hw+0.5,h,e.bw,e.bh,e.ro,e.ri,top?"tr":"br",c);
+  }
+  const k = CORNER_OF[t] || "tl";
+  let s = elbowSvg(x,y,w,h,e.bw,e.bh,e.ro,e.ri,k,c);
+  if(segOK(e)){
+    // Inner elbow sits gap px inside the outer bars; its outer curve follows the outer inner curve less the gap
+    const g = Math.max(0,+e.gap||0), bw = Math.min(e.bw,w), bh = Math.min(e.bh,h);
+    const iw = w-bw-g, ih = h-bh-g, ix = k==="tl"||k==="bl" ? x+bw+g : x, iy = k==="tl"||k==="tr" ? y+bh+g : y;
+    const iro = Math.max(0, e.ri-g), iri = Math.max(0, iro-Math.min(e.inner_bw,e.inner_bh));
+    s += elbowSvg(ix,iy,iw,ih,e.inner_bw,e.inner_bh,iro,iri,k,col(e.inner_role));
+  }
+  return s;
+}
+function shape(e){
+  const {x,y,w,h} = e, c = col(e.role), O = $("outl").checked;
+  const ol = O ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#ffffff22" stroke-dasharray="3 3"/>` : "";
+  switch(e.type){
+  case "elbow":{
+    const bw=Math.min(e.bw,w), t=e.elbow_type||"header-left";
+    let s=elbowCard(e,c);
+    if(e.label && !t.endsWith("-open")){
+      const right = t.endsWith("right"), foot = t.startsWith("footer");
+      const tx = right ? x+w-6 : x+bw-6, ty = foot ? y+e.size+4 : y+h-8;
+      s+=`<text x="${tx}" y="${ty}" font-size="${e.size}" fill="${onText(c)}" text-anchor="end">${esc(up(e.label))}</text>`;
+    }
+    return s;}
+  case "bar": return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  case "button":{
+    const L=e.shape==="round"||e.shape==="round-left", R=e.shape==="round"||e.shape==="round-right";
+    const pad = (e.align==="right"&&R)||(e.align==="left"&&L) ? Math.min(h/2,w/2)+2 : 8;
+    return `<path d="${pill(x,y,w,h,L,R)}" fill="${c}"/>`+(e.label?txt(x,y,w,h,e.label,e.size,e.align,onText(c,e.text_color),pad):"");}
+  case "text": case "value":
+    return ol+txt(x,y,w,h,e.label,e.size,e.align,c==="none"?"#fff":c,2);
+  case "table":{
+    const rows=String(e.rows||"").split("\n"), n=rows.length||1, rh=h/n;
+    const nc=Math.max(1,...rows.map(r=>r.split("|").length)), cw=cols(e.columns,nc,w);
+    let s=ol;
+    rows.forEach((r,i)=>{ let cx=x; r.split("|").forEach((cell,j)=>{ s+=txt(cx,y+i*rh,cw[j],rh,cell.trim(),e.size,"left",i===0?col("card-mid"):c,2); cx+=cw[j]; }); });
+    return s;}
+  case "slider":{
+    const v=Math.max(0,Math.min(100,+e.value||0))/100;
+    if(e.direction==="vertical"){ const tw=Math.max(4,w*.4), tx=x+(w-tw)/2;
+      return ol+`<rect x="${tx}" y="${y}" width="${tw}" height="${h}" fill="${c}" opacity=".3"/><rect x="${tx}" y="${y+h*(1-v)}" width="${tw}" height="${h*v}" fill="${c}"/><rect x="${x}" y="${y+h*(1-v)-2}" width="${w}" height="4" fill="${c}"/>`; }
+    const th=Math.max(4,h*.4), ty=y+(h-th)/2;
+    return ol+`<rect x="${x}" y="${ty}" width="${w}" height="${th}" fill="${c}" opacity=".3"/><rect x="${x}" y="${ty}" width="${w*v}" height="${th}" fill="${c}"/><rect x="${x+w*v-2}" y="${y}" width="4" height="${h}" fill="${c}"/>`;}
+  case "area":
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-dasharray="6 4"/>`+txt(x,y,w,h,e.label,e.size,"center",c==="none"?"#fff":c);
+  }
+  return "";
+}
+
+let guides = [];
+function draw(){
+  const W=S.width, H=S.height;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  if($("zoom").value==="fit") zoom = Math.max(.1, Math.min((stage.clientWidth-40)/W, (stage.clientHeight-40)/H));
+  else zoom = +$("zoom").value;
+  svg.style.width = W*zoom+"px"; svg.style.height = H*zoom+"px";
+  let s = `<style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>`;
+  if(bg?.src) s += `<image href="${bg.src}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity="${bg.op}"/>`;
+  for(const e of S.elements) s += `<g data-id="${e.id}" style="cursor:move">${shape(e)}<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="transparent"/></g>`;
+  const k = 1/zoom;
+  for(const g of guides) s += g.a==="x" ? `<line x1="${g.v}" y1="0" x2="${g.v}" y2="${H}" stroke="#ff4fd8" stroke-width="${k}"/>` : `<line x1="0" y1="${g.v}" x2="${W}" y2="${g.v}" stroke="#ff4fd8" stroke-width="${k}"/>`;
+  const e = cur();
+  if(e){
+    s += `<rect x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="none" stroke="#5ec8ff" stroke-width="${1.5*k}" pointer-events="none"/>`;
+    const hs=9*k, P={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5]};
+    const cr={nw:"nwse",se:"nwse",ne:"nesw",sw:"nesw",n:"ns",s:"ns",e:"ew",w:"ew"};
+    for(const [d,[fx,fy]] of Object.entries(P))
+      s += `<rect data-h="${d}" x="${e.x+e.w*fx-hs/2}" y="${e.y+e.h*fy-hs/2}" width="${hs}" height="${hs}" fill="#5ec8ff" stroke="#000" stroke-width="${k}" style="cursor:${cr[d]}-resize"/>`;
+  }
+  svg.innerHTML = s;
+  $("selinfo").textContent = e ? `${TYPES[e.type].n} · x ${e.x} y ${e.y} · ${e.w} × ${e.h}` : "–";
+}
+const cur = () => S.elements.find(e => e.id===sel);
+
+function drawList(){
+  $("list").innerHTML = [...S.elements].reverse().map(e =>
+    `<li data-id="${e.id}" class="${e.id===sel?"on":""}">${esc(e.type==="elbow"?e.elbow_type:TYPES[e.type].n)} <span>${esc(up(e.label||e.entity||"").slice(0,18))}</span></li>`).join("");
+}
+
+// ── Properties panel ───────────────────────────────────────────────────────
+function field([k,l,t,opts], v){
+  const fid = "p_"+k;
+  let inp;
+  if(t==="sel") inp = `<select id="${fid}" data-k="${k}" data-t="${t}">${opts.map(([a,b])=>`<option value="${esc(a)}"${a===v?" selected":""}>${esc(b)}</option>`).join("")}</select>`;
+  else if(t==="area") inp = `<textarea id="${fid}" data-k="${k}" data-t="${t}">${esc(v)}</textarea>`;
+  else inp = `<input id="${fid}" data-k="${k}" data-t="${t}" ${t==="num"?'type="number" inputmode="numeric"':'type="text"'} value="${esc(v)}">`;
+  return `<div class="${t==="num"?"":"w"}"><label for="${fid}">${esc(l)}</label>${inp}</div>`;
+}
+function drawProps(){
+  const e = cur(), P = $("props");
+  if(!e){
+    P.innerHTML = `<h3>View</h3><div class="f">`+
+      field(["view","View name","txt"],S.view)+
+      field(["width","Width (CSS px)","num"],S.width)+field(["height","Height (CSS px)","num"],S.height)+
+      field(["theme","Preview theme","sel",Object.keys(THEMES).map(t=>[t,t.replace("LCARS ","")])],S.theme)+
+      field(["notes","Notes for the AI","area"],S.notes)+`</div>
+      <div class="row"><button class="g" id="rot">Rotate (W ↔ H)</button></div>
+      ${bg?.src?`<h3>Trace image</h3><div class="f">${field(["bgop","Opacity 0–1","num"],bg.op)}</div><div class="row"><button class="g" id="bgdel">Remove image</button></div>`:""}
+      <p class="hint">Width and height are the measured area of the view on the target device (without the Home Assistant header). The theme is for preview only; the plan records roles, not colours.</p>`;
+    return;
+  }
+  const isText = e.type==="text"||e.type==="value"||e.type==="table";
+  const role = ["role", isText ? "Text colour (role)" : "Colour (role)", "sel", ROLES];
+  P.innerHTML = `<h3>${esc(TYPES[e.type].n)}</h3><div class="f">`+
+    field(["x","X","num"],e.x)+field(["y","Y","num"],e.y)+field(["w","Width","num"],e.w)+field(["h","Height","num"],e.h)+
+    field(role,e.role)+FIELDS[e.type].filter(f=>!f[4]||f[4](e)).map(f=>field(f,e[f[0]])).join("")+COMMON_TAIL.map(f=>field(f,e[f[0]]??"")).join("")+
+    `</div><div class="row"><button class="g" id="fwd">Bring forward</button><button class="g" id="bwd">Send back</button></div>
+    <div class="row"><button class="g" id="dup">Duplicate</button><button class="g" id="del">Delete</button></div>
+    ${e.role==="card-bottom"?'<p class="hint">card-bottom is a poor “off” colour for buttons: in 6 of the 24 HA-LCARS themes it equals ui-primary.</p>':""}`;
+}
+
+// ── Selection and pointer ──────────────────────────────────────────────────
+function select(id){ sel=id; drawAll(); }
+function drawAll(){ draw(); drawList(); drawProps(); }
+function pt(ev){ const p=svg.createSVGPoint(); p.x=ev.clientX; p.y=ev.clientY; const q=p.matrixTransform(svg.getScreenCTM().inverse()); return {x:q.x,y:q.y}; }
+
+let drag = null, noSnap = false;
+// lead = left/top edge of the moving element, otherwise right/bottom
+function edges(ax, skip, lead){
+  const v = ax==="x" ? [0,S.width] : [0,S.height], gp = +$("gap").value;
+  for(const o of S.elements) if(o.id!==skip){
+    const a = ax==="x" ? o.x : o.y, b = a + (ax==="x" ? o.w : o.h);
+    v.push(a, b);
+    if(gp) v.push(lead ? b+gp : a-gp);
+  }
+  return v;
+}
+function snapOne(val, list){
+  if(noSnap) return null;
+  const thr = 6/zoom; let best=null;
+  for(const t of list) { const d=t-val; if(Math.abs(d)<=thr && (best===null||Math.abs(d)<Math.abs(best.d))) best={d,t}; }
+  return best;
+}
+function snapMove(pos, size, ax, skip){
+  const g = +$("snap").value;
+  const a = snapOne(pos,edges(ax,skip,true)), b = snapOne(pos+size,edges(ax,skip,false));
+  const best = a && (!b || Math.abs(a.d)<=Math.abs(b.d)) ? a : b;
+  if(best){ guides.push({a:ax,v:best.t}); return pos+best.d; }
+  return noSnap ? pos : Math.round(pos/g)*g;
+}
+function snapEdge(val, ax, skip, lead){
+  const best = snapOne(val,edges(ax,skip,lead)), g=+$("snap").value;
+  if(best){ guides.push({a:ax,v:best.t}); return best.t; }
+  return noSnap ? val : Math.round(val/g)*g;
+}
+
+svg.addEventListener("pointerdown", ev => {
+  const h = ev.target.closest("[data-h]"), g = ev.target.closest("[data-id]");
+  const p = pt(ev);
+  if(h && cur()){ drag={m:"r",d:h.dataset.h,p,o:{...cur()},moved:false}; }
+  else if(g){ const id=+g.dataset.id; if(id!==sel) select(id); drag={m:"m",p,o:{...cur()},moved:false}; }
+  else { if(sel!==null) select(null); return; }
+  svg.setPointerCapture(ev.pointerId); ev.preventDefault();
+});
+svg.addEventListener("pointermove", ev => { if(!pal) dragMove(ev); });
+function dragMove(ev){
+  const p = pt(ev); $("pos").textContent = `x ${Math.round(p.x)} y ${Math.round(p.y)}`;
+  if(!drag) return;
+  noSnap = ev.altKey;
+  const e = cur(), o = drag.o, dx = p.x-drag.p.x, dy = p.y-drag.p.y;
+  if(!drag.moved && Math.abs(dx)+Math.abs(dy) < 2/zoom) return;
+  drag.moved = true; guides = [];
+  if(drag.m==="m"){
+    e.x = Math.round(snapMove(o.x+dx, o.w, "x", e.id));
+    e.y = Math.round(snapMove(o.y+dy, o.h, "y", e.id));
+  } else {
+    const d = drag.d;
+    let x1=o.x, y1=o.y, x2=o.x+o.w, y2=o.y+o.h;
+    if(d.includes("w")) x1 = snapEdge(o.x+dx,"x",e.id,true);
+    if(d.includes("e")) x2 = snapEdge(o.x+o.w+dx,"x",e.id,false);
+    if(d.includes("n")) y1 = snapEdge(o.y+dy,"y",e.id,true);
+    if(d.includes("s")) y2 = snapEdge(o.y+o.h+dy,"y",e.id,false);
+    if(x2-x1<4){ if(d.includes("w")) x1=x2-4; else x2=x1+4; }
+    if(y2-y1<4){ if(d.includes("n")) y1=y2-4; else y2=y1+4; }
+    e.x=Math.round(x1); e.y=Math.round(y1); e.w=Math.round(x2-x1); e.h=Math.round(y2-y1);
+  }
+  draw();
+}
+function endDrag(){ if(!drag) return; const m=drag.moved; drag=null; guides=[]; draw(); if(m){ drawProps(); commit(); } }
+svg.addEventListener("pointerup", () => { if(!pal) endDrag(); });
+svg.addEventListener("pointercancel", () => { if(!pal) endDrag(); });
+svg.addEventListener("pointerleave", () => { if(!drag) $("pos").textContent="–"; });
+
+$("list").addEventListener("click", ev => { const li=ev.target.closest("li"); if(li) select(+li.dataset.id); });
+
+// ── Palette with drag and drop ─────────────────────────────────────────────
+const PALS = [...PAL1, ...PAL2];
+const palDef = i => ({...JSON.parse(JSON.stringify(TYPES[PALS[i].t].d)), ...(PALS[i].o||{})});
+// Each tile shows a small drawing of what it inserts, in the preview theme
+function drawPalette(){
+  const tile = (p,i) => {
+    const d = palDef(i), e = {type:p.t, x:0, y:0, ...d}, pad = 4;
+    return `<button data-i="${i}" title="Drag onto the canvas"><svg viewBox="${-pad} ${-pad} ${d.w+2*pad} ${d.h+2*pad}" preserveAspectRatio="xMidYMid meet"><style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>${shape(e)}</svg><span>${esc(p.n)}</span></button>`;
+  };
+  $("pal").innerHTML = PAL1.map((p,i)=>tile(p,i)).join("");
+  $("pal2").innerHTML = PAL2.map((p,j)=>tile(p,PAL1.length+j)).join("");
+}
+function newEl(i, x, y){
+  const e = {id:nid++, type:PALS[i].t, x, y, ...palDef(i)};
+  S.elements.push(e); sel = e.id; return e;
+}
+let pal = null;
+const ghost = $("ghost");
+function overSvg(ev){ const r = svg.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom; }
+for(const PALBOX of [$("pal"), $("pal2")]){
+PALBOX.addEventListener("pointerdown", ev => {
+  const b = ev.target.closest("button"); if(!b) return;
+  pal = {i:+b.dataset.i, sx:ev.clientX, sy:ev.clientY, moved:false, e:null};
+  b.setPointerCapture(ev.pointerId); ev.preventDefault();
+});
+PALBOX.addEventListener("pointermove", ev => {
+  if(!pal) return;
+  if(!pal.moved && Math.hypot(ev.clientX-pal.sx, ev.clientY-pal.sy) < 4) return;
+  pal.moved = true;
+  const d = palDef(pal.i);
+  if(overSvg(ev)){
+    ghost.style.display = "none";
+    if(!pal.e){
+      const p = pt(ev);
+      pal.e = newEl(pal.i, Math.round(p.x-d.w/2), Math.round(p.y-d.h/2));
+      drag = {m:"m", p, o:{...pal.e}, moved:true};
+      drawList(); drawProps();
+    }
+    dragMove(ev);
+  } else {
+    if(pal.e){ S.elements = S.elements.filter(x=>x!==pal.e); pal.e=null; drag=null; sel=null; guides=[]; drawAll(); }
+    ghost.style.display = "block"; ghost.textContent = PALS[pal.i].n;
+    ghost.style.left = ev.clientX+8+"px"; ghost.style.top = ev.clientY+8+"px";
+    ghost.style.width = Math.max(60, d.w*zoom)+"px"; ghost.style.height = Math.max(24, d.h*zoom)+"px";
+  }
+});
+PALBOX.addEventListener("pointerup", () => {
+  if(!pal) return;
+  ghost.style.display = "none";
+  if(!pal.moved){
+    const d = palDef(pal.i);
+    newEl(pal.i, Math.max(0, Math.round((S.width-d.w)/2)), Math.max(0, Math.round((S.height-d.h)/2)));
+    drawAll(); commit();
+  } else if(pal.e){ drag=null; guides=[]; drawAll(); commit(); }
+  pal = null;
+});
+PALBOX.addEventListener("pointercancel", () => { if(pal?.e){ S.elements = S.elements.filter(x=>x!==pal.e); sel=null; } pal=null; drag=null; ghost.style.display="none"; drawAll(); });
+
+}
+// ── Property edits ─────────────────────────────────────────────────────────
+$("props").addEventListener("input", ev => {
+  const k = ev.target.dataset.k; if(!k) return;
+  let v = ev.target.value; if(ev.target.dataset.t==="num"){ if(v==="") return; v = +v; }
+  const e = cur();
+  if(k==="bgop"){ bg.op = Math.max(0,Math.min(1,v)); saveBg(); draw(); return; }
+  if(e) e[k] = v; else { S[k] = v; if(k==="width"||k==="height") S[k]=Math.max(50,Math.round(v)); if(k==="theme") drawPalette(); }
+  draw(); drawList();
+});
+$("props").addEventListener("change", ev => {
+  const k = ev.target.dataset.k; if(!k || k==="bgop") return;
+  commit(); if(k==="style"||k==="elbow_type") drawProps();
+});
+$("props").addEventListener("click", ev => {
+  const id = ev.target.id, e = cur(), L = S.elements;
+  if(id==="rot"){ [S.width,S.height]=[S.height,S.width]; drawAll(); commit(); }
+  if(id==="bgdel"){ bg=null; saveBg(); drawAll(); }
+  if(!e) return;
+  const i = L.indexOf(e);
+  if(id==="fwd" && i<L.length-1){ L.splice(i,1); L.splice(i+1,0,e); }
+  else if(id==="bwd" && i>0){ L.splice(i,1); L.splice(i-1,0,e); }
+  else if(id==="dup") dup();
+  else if(id==="del") del();
+  else return;
+  drawAll(); commit();
+});
+function dup(){ const e=cur(); if(!e) return; const c={...JSON.parse(JSON.stringify(e)),id:nid++,x:e.x+10,y:e.y+10}; S.elements.push(c); sel=c.id; }
+function del(){ S.elements = S.elements.filter(x=>x.id!==sel); sel=null; }
+
+// ── Clipboard: internal, plus text on the system clipboard (works across tabs) ─
+let clip = null;
+const CLIPTAG = "lcards-mockup-element:";
+function copySel(ev){
+  const e = cur(); if(!e) return false;
+  clip = JSON.parse(JSON.stringify(e));
+  if(ev?.clipboardData){ ev.clipboardData.setData("text/plain", CLIPTAG+JSON.stringify(clip)); ev.preventDefault(); }
+  note(TYPES[e.type].n+" copied."); return true;
+}
+function pasteEl(src){
+  src = migrate({elements:[src]}).elements[0];
+  if(!src || !TYPES[src.type]) return;
+  const c = {...TYPES[src.type].d, ...JSON.parse(JSON.stringify(src)), id:nid++};
+  c.x = Math.min(S.width-4, c.x+10); c.y = Math.min(S.height-4, c.y+10);
+  S.elements.push(c); sel = c.id; clip = {...c};
+  drawAll(); commit();
+}
+const busy = t => t?.closest?.("input,textarea,select") || $("dlg").classList.contains("on");
+document.addEventListener("copy", ev => { if(!busy(ev.target)) copySel(ev); });
+document.addEventListener("cut", ev => { if(!busy(ev.target) && copySel(ev)){ del(); drawAll(); commit(); } });
+document.addEventListener("paste", ev => {
+  if(busy(ev.target)) return;
+  const t = ev.clipboardData?.getData("text/plain") || "";
+  let src = clip;
+  if(t.startsWith(CLIPTAG)){ try{ src = JSON.parse(t.slice(CLIPTAG.length)); }catch(e){} }
+  if(src){ ev.preventDefault(); pasteEl(src); }
+});
+
+// ── Keyboard ───────────────────────────────────────────────────────────────
+document.addEventListener("keydown", ev => {
+  if(busy(ev.target)) return;
+  const c = ev.ctrlKey||ev.metaKey, e = cur(), k = ev.key.toLowerCase();
+  if(c && k==="z" && !ev.shiftKey){ ev.preventDefault(); doUndo(); return; }
+  if(c && (k==="y" || (k==="z"&&ev.shiftKey))){ ev.preventDefault(); doRedo(); return; }
+  if(!e) return;
+  if(c && k==="d"){ ev.preventDefault(); dup(); drawAll(); commit(); return; }
+  if(ev.key==="Delete"||ev.key==="Backspace"){ ev.preventDefault(); del(); drawAll(); commit(); return; }
+  if(ev.key==="Escape"){ select(null); return; }
+  const st = ev.shiftKey?10:1, mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[ev.key];
+  if(mv){ ev.preventDefault(); if(ev.altKey){ e.w=Math.max(4,e.w+mv[0]); e.h=Math.max(4,e.h+mv[1]); } else { e.x+=mv[0]; e.y+=mv[1]; } draw(); drawProps(); commit(); }
+});
+function doUndo(){ if(hi>0){ hi--; restore(hist[hi]); } }
+function doRedo(){ if(hi<hist.length-1){ hi++; restore(hist[hi]); } }
+$("undo").onclick = doUndo; $("redo").onclick = doRedo;
+$("zoom").onchange = draw; $("outl").onchange = draw;
+new ResizeObserver(() => { if($("zoom").value==="fit") draw(); }).observe(stage);
+
+// ── Layout plan ────────────────────────────────────────────────────────────
+function plan(){
+  const keep = e => {
+    const o = {type:e.type, x:e.x, y:e.y, w:e.w, h:e.h, role:e.role};
+    for(const f of FIELDS[e.type]) if(!f[4] || f[4](e)) o[f[0]] = e[f[0]];
+    for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
+    return o;
+  };
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.1",
+    view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
+    elements:S.elements.map(keep)};
+  return [
+   "# LCARdS Mockup Editor – layout plan",
+   "# Sizes in CSS px, origin at the top left of the view (Home Assistant header not included).",
+   "# Element order = drawing order (back to front).",
+   "# role = theme role (--lcars-ui-* / --lcars-card-*-color); text on a surface uses its -text partner variable.",
+   "# elbow = custom:lcards-elbow: elbow_type = elbow.type, style simple|segmented; bw/bh/ro/ri = bar_width, bar_height,",
+   "#   outer_curve, inner_curve (segmented: of the outer segment); gap, inner_bw, inner_bh, inner_role = segments.gap and inner_segment.",
+   "# button shape: round | round-left | round-right | square. align: left | center | right.",
+   "# table: rows = lines, cells separated by |; columns = widths in px, * shares the rest.",
+   JSON.stringify(obj, null, 1)
+  ].join("\n");
+}
+let dlgMode = null;
+function dialog(mode){
+  dlgMode = mode; $("dlg").classList.add("on");
+  if(mode==="exp"){
+    $("dlgt").textContent="Layout plan"; $("dlgp").textContent="Copy it and paste it into your chat with the AI. It holds every size and role; the trace image is not included.";
+    $("dlgx").value=plan(); $("dlgx").readOnly=true; $("dlgok").textContent="Copy to clipboard";
+  } else {
+    $("dlgt").textContent="Load plan"; $("dlgp").textContent="Paste a layout plan here (also one the AI sent you). It replaces the current sketch; Undo brings it back.";
+    $("dlgx").value=""; $("dlgx").readOnly=false; $("dlgok").textContent="Load";
+  }
+  setTimeout(()=>$("dlgx").focus(),0);
+}
+$("exp").onclick = () => dialog("exp");
+$("load").onclick = () => dialog("imp");
+$("dlgno").onclick = () => $("dlg").classList.remove("on");
+$("dlgok").onclick = async () => {
+  if(dlgMode==="exp"){
+    try{ await navigator.clipboard.writeText($("dlgx").value); $("dlgp").textContent="Copied. Now paste it into the chat."; }
+    catch(e){ $("dlgx").select(); $("dlgp").textContent="Copying was blocked – the text is selected, press Ctrl+C."; }
+    return;
+  }
+  try{
+    const t = $("dlgx").value.split("\n").filter(l=>!l.trim().startsWith("#")).join("\n");
+    const o = migrate(JSON.parse(t));
+    if(!Array.isArray(o.elements)) throw new Error("no “elements” field");
+    o.elements.forEach(e => e.id = 0);
+    S = fix({view:o.view||"View", width:o.width, height:o.height, theme:o.theme, notes:o.notes||"", elements:o.elements});
+    S.elements.forEach(e=>e.id=nid++);
+    sel=null; drawAll(); commit(); $("dlg").classList.remove("on"); note("Plan loaded.");
+  } catch(e){ $("dlgp").textContent = "Could not read that: " + e.message; }
+};
+
+// ── New, trace image, messages ─────────────────────────────────────────────
+let neuT = 0;
+$("neu").onclick = () => {
+  if(Date.now()-neuT > 3000){ neuT=Date.now(); $("neu").textContent="Really clear?"; setTimeout(()=>$("neu").textContent="New",3000); return; }
+  S = {view:"New view", width:S.width, height:S.height, theme:S.theme, notes:"", elements:[]};
+  sel=null; $("neu").textContent="New"; neuT=0; drawAll(); commit();
+};
+$("bgbtn").onclick = () => $("bgfile").click();
+$("bgfile").onchange = ev => {
+  const f = ev.target.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = () => { bg = {src:r.result, op:.4}; saveBg(); drawAll(); note("The image lies under the sketch. Opacity: right panel, under “View”."); };
+  r.readAsDataURL(f); ev.target.value="";
+};
+function saveBg(){ try{ bg ? localStorage.setItem(KEY+"-bg", JSON.stringify(bg)) : localStorage.removeItem(KEY+"-bg"); }catch(e){ note("The trace image is too large to keep – it stays until you reload."); } }
+function note(t){ $("msg").textContent=t; clearTimeout(note.t); note.t=setTimeout(()=>$("msg").textContent="",5000); }
+
+// ── Start ──────────────────────────────────────────────────────────────────
+function start(data){
+  data = migrate(data);
+  S = fix(data && data.elements ? data : (load() || sample()));
+  try{ const b=localStorage.getItem(KEY+"-bg"); if(b) bg=JSON.parse(b); }catch(e){}
+  hist=[JSON.stringify(S)]; hi=0;
+  drawPalette(); drawAll();
+  if(document.fonts) document.fonts.ready.then(() => { draw(); drawPalette(); });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1874 @@
+# measure_screen – measurement view v1.0 (path measure-screen-v10)
+# Part of the LCARdS Mockup Editor (MIT). Based on lcars_h_Bildschirmmessung v1.2.
+#
+# PURPOSE: measure the target device BEFORE you sketch or build a view. Window size, pixel ratio,
+#   font scale, sidebar and the top edge of the view depend on the device, the app and its settings,
+#   and cannot be worked out at a desk. The VIEW line gives the width and height to enter in the
+#   LCARdS Mockup Editor.
+#
+# HOW TO
+#   1. Add this file as an EXTRA view to the dashboard of the device
+#      (dashboard > pencil > ⋮ > Raw configuration editor, as another entry under "views:", mind the
+#      indentation; or add a new view and paste the content into its YAML editor).
+#   2. ON THE DEVICE, in the app the dashboard will run in later (Companion app, browser ...), open
+#      this view. Don't measure on your PC: the numbers differ there. Don't measure in edit mode:
+#      the editor draws its own frames and column headers over the view. Leave it with "Done" and
+#      open the view normally.
+#   3. Read the VIEW line (or take a photo of the whole screen, all four edges, and give it to your
+#      AI assistant).
+#   4. Done: delete the view again, or keep it for later.
+#   IMPORTANT: if the real view has a "theme:" line (for example theme: LCARS TNG), set the SAME line
+#   below. The theme sets --header-height and with it the top edge of the view (40 px with an
+#   HA-LCARS theme, 56 px without). Without the same line you measure a different top edge.
+#
+# WHAT THE LINES SHOW (top to bottom)
+#   WINDOW            innerWidth × innerHeight of the browser window in CSS px
+#   PIXEL RATIO       devicePixelRatio and the real device pixels (window × ratio)
+#   SCREEN            screen.width/height as the browser reports the device (may differ from the window)
+#   VIEW              THE number for the grid and the editor: size of the view (lcards-layout-view)
+#                     and its position (top/left). "not measured yet": wait for the next minute
+#   EDGE              does the view reach past the window at the bottom/right?
+#   HEADER            --header-height from the theme (sets the top edge, see above)
+#   SIDEBAR           state of the HA sidebar (docked/narrow/hidden), sets the width of the view
+#   FONT SCALE        font scale of the WebView in %: 100 = normal. At 130 every font size in px is
+#                     multiplied by 1.3; divide all font sizes in the YAML by this factor
+#   100DVH / VH / SVH test heights; "dvh NOT supported" = the formula calc(100dvh - ...) won't work
+#   INPUT             touch points, pointer (finger/mouse/none), hover: tap, mouse or remote only
+#   BROWSER           Silk/WebView, Chrome major version, Android, device code (e.g. AFTKA = Fire TV)
+#   FEATURES          whether the browser supports dvh, grid, gap, min(), aspect-ratio
+#   HOME ASSISTANT    profile theme (light/dark), language, time zone
+#   MEASURED AT       time of the last measurement
+#   USER-AGENT        the first 190 characters of the browser string (raw, with full Chrome version)
+#
+# RULERS (top and left): 100 CSS px per section, two colours alternating, the number at the start
+#   of each section (0, 100, 200 ...). Counting sections on a photo gives the size independently
+#   of the numbers (cross-check). The rulers reach 2000 × 1200 px. If part of a ruler is missing at
+#   the top or left, something covers that edge (for example the HA header). The strip at the right
+#   and bottom is an overscan test: not fully visible = the edge is cut off.
+#
+# LAYOUT: wide windows (over 600 px: TV, car radio, tablet, PC): label left, value right. Narrow
+#   windows (up to 600 px, phone portrait): label ABOVE the value, one column (layout.mediaquery).
+#
+# LIMITS: measures on opening and then every minute (sensor.time, needs the "Time & Date"
+#   integration, otherwise only on opening). After rotating or changing the sidebar the new value
+#   shows at the next minute or after a reload; the switch between the two layouts follows the
+#   window at once. Windows that are too low (phone landscape) cut off the last lines. Above 100 %
+#   font scale the text grows past its rows and can be cut off (FONT SCALE shows the factor).
+#   Read-only: the view changes and switches nothing.
+# For LCARdS 2026.11.0 or newer, no custom:button-card, no helpers needed.
+type: custom:lcards-layout-view
+path: measure-screen-v10
+title: Measure
+icon: mdi:aspect-ratio
+subview: false
+# theme: LCARS TNG   <- uncomment only if the real view has the same line (see IMPORTANT above)
+layout:
+  grid-template-columns: 30px 160px 1fr 14px
+  grid-template-rows: 20px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 1fr 14px
+  grid-template-areas: |
+    ". . . ."
+    ". a1 b1 r"
+    ". a2 b2 r"
+    ". a3 b3 r"
+    ". a4 b4 r"
+    ". a5 b5 r"
+    ". a6 b6 r"
+    ". a7 b7 r"
+    ". a8 b8 r"
+    ". a9 b9 r"
+    ". a10 b10 r"
+    ". a11 b11 r"
+    ". a12 b12 r"
+    ". a13 b13 r"
+    ". a14 b14 r"
+    ". a15 b15 r"
+    ". . . r"
+    ". u u u"
+  grid-gap: 3px
+  padding: 0
+  card_overflow: hidden
+  # Height formula used by the views. If the browser doesn't support dvh, the line is dropped:
+  # EDGE and 100DVH show it.
+  height: calc(100dvh - var(--header-height, 56px))
+  # Narrow windows (phone portrait): label ABOVE the value instead of beside it, one column.
+  mediaquery:
+    "(max-width: 600px)":
+      grid-template-columns: 30px 1fr 14px
+      grid-template-rows: 20px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 1fr 14px
+      grid-gap: 0px
+      grid-template-areas: |
+        ". . ."
+        ". a1 r"
+        ". b1 r"
+        ". a2 r"
+        ". b2 r"
+        ". a3 r"
+        ". b3 r"
+        ". a4 r"
+        ". b4 r"
+        ". a5 r"
+        ". b5 r"
+        ". a6 r"
+        ". b6 r"
+        ". a7 r"
+        ". b7 r"
+        ". a8 r"
+        ". b8 r"
+        ". a9 r"
+        ". b9 r"
+        ". a10 r"
+        ". b10 r"
+        ". a11 r"
+        ". b11 r"
+        ". a12 r"
+        ". b12 r"
+        ". a13 r"
+        ". b13 r"
+        ". a14 r"
+        ". b14 r"
+        ". a15 r"
+        ". b15 r"
+        ". . r"
+        ". u u"
+cards:
+  # ── Rulers (from pixel 0 across the whole view), edge strips (overscan test) ──
+  # The rulers lie over the grid via grid-column/grid-row and start exactly at the edge of the
+  # view: number = distance from the view edge in CSS px. Where they cross, the left ruler is on top.
+  # Top ruler: 20 sections of 100 px
+  - type: custom:lcards-layout-card
+    view_layout:
+      grid-column: 1 / -1
+      grid-row: 1
+      overflow: hidden
+    layout:
+      grid-template-columns: repeat(20, 100px)
+      grid-template-rows: 20px
+      grid-template-areas: |
+        "seg0 seg1 seg2 seg3 seg4 seg5 seg6 seg7 seg8 seg9 seg10 seg11 seg12 seg13 seg14 seg15 seg16 seg17 seg18 seg19"
+      grid-gap: 0px
+      padding: 0
+      card_overflow: hidden
+    cards:
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg0
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '0'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg1
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '100'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg2
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '200'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg3
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '300'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg4
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '400'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg5
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '500'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg6
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '600'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg7
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '700'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg8
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '800'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg9
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '900'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg10
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '1000'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg11
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '1100'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg12
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '1200'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg13
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '1300'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg14
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '1400'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg15
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '1500'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg16
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '1600'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg17
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '1700'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg18
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '1800'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg19
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '1900'
+            show: true
+            position: center-left
+            font_size: 12
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+  # Left ruler: 12 sections of 100 px
+  - type: custom:lcards-layout-card
+    view_layout:
+      grid-column: 1
+      grid-row: 1 / -1
+      overflow: hidden
+    layout:
+      grid-template-columns: 30px
+      grid-template-rows: repeat(12, 100px)
+      grid-template-areas: |
+        "seg0"
+        "seg1"
+        "seg2"
+        "seg3"
+        "seg4"
+        "seg5"
+        "seg6"
+        "seg7"
+        "seg8"
+        "seg9"
+        "seg10"
+        "seg11"
+      grid-gap: 0px
+      padding: 0
+      card_overflow: hidden
+    cards:
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg0
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '0'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg1
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '100'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg2
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '200'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg3
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '300'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg4
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '400'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg5
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '500'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg6
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '600'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg7
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '700'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg8
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '800'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg9
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '900'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg10
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-primary, var(--lcards-orange))
+        text:
+          name:
+            content: '1000'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+      - type: custom:lcards-button
+        view_layout:
+          grid-area: seg11
+          overflow: hidden
+        preset: barrel
+        show_icon: false
+        icon_area: none
+        interactive: false
+        divider:
+          width: 0
+        style:
+          card:
+            color:
+              background: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        text:
+          name:
+            content: '1100'
+            show: true
+            position: top-left
+            font_size: 11
+            color: 'var(--lcars-text-dark, #000000)'
+            padding:
+              left: 3
+        tap_action:
+          action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: r
+      overflow: hidden
+    preset: barrel
+    show_icon: false
+    icon_area: none
+    interactive: false
+    divider:
+      width: 0
+    style:
+      card:
+        color:
+          background: var(--lcars-ui-primary, var(--lcards-orange))
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: u
+      overflow: hidden
+    preset: barrel
+    show_icon: false
+    icon_area: none
+    interactive: false
+    divider:
+      width: 0
+    style:
+      card:
+        color:
+          background: var(--lcars-ui-primary, var(--lcards-orange))
+    tap_action:
+      action: none
+  # ── Measurement lines: label left, measured value right ──
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a1
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: WINDOW
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b1
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            return window.innerWidth + ' × ' + window.innerHeight + ' CSS-px';
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a2
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: PIXEL RATIO
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b2
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const d = window.devicePixelRatio || 1;
+            const z = n => Math.round(n);
+            return String(Math.round(d * 100) / 100) + '  →  ' + z(window.innerWidth * d) + ' × ' + z(window.innerHeight * d) + ' device px';
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a3
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: SCREEN
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b3
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            return screen.width + ' × ' + screen.height + '  (available ' + screen.availWidth + ' × ' + screen.availHeight + ')';
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a4
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: VIEW
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b4
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const findView = () => {
+              const st = [document.body];
+              let first = null;
+              while (st.length) {
+                const n = st.pop();
+                if (n.tagName === 'LCARDS-LAYOUT-VIEW') {
+                  if (n.offsetParent !== null) return n;
+                  if (!first) first = n;
+                }
+                if (n.shadowRoot) st.push(n.shadowRoot);
+                if (n.children) for (const c of n.children) st.push(c);
+              }
+              return first;
+            };
+            const v = findView();
+            if (!v) return 'LAYOUT-VIEW not found';
+            const r = v.getBoundingClientRect();
+            if (!r.width) return 'not measured yet (wait 1 min)';
+            return Math.round(r.width) + ' × ' + Math.round(r.height) + '  ·  top ' + Math.round(r.top) + '  ·  left ' + Math.round(r.left);
+          ]]]
+        show: true
+        position: center-left
+        font_size: 20
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a5
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: EDGE
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b5
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const findView = () => {
+              const st = [document.body];
+              let first = null;
+              while (st.length) {
+                const n = st.pop();
+                if (n.tagName === 'LCARDS-LAYOUT-VIEW') {
+                  if (n.offsetParent !== null) return n;
+                  if (!first) first = n;
+                }
+                if (n.shadowRoot) st.push(n.shadowRoot);
+                if (n.children) for (const c of n.children) st.push(c);
+              }
+              return first;
+            };
+            const v = findView();
+            if (!v) return 'LAYOUT-VIEW not found';
+            const r = v.getBoundingClientRect();
+            const u = Math.round(r.bottom - window.innerHeight);
+            const re = Math.round(r.right - window.innerWidth);
+            return (u > 0 ? 'bottom ' + u + ' px too tall' : 'bottom clear') + '  ·  ' + (re > 0 ? 'right ' + re + ' px too wide' : 'right clear');
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a6
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: HEADER
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b6
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const findView = () => {
+              const st = [document.body];
+              let first = null;
+              while (st.length) {
+                const n = st.pop();
+                if (n.tagName === 'LCARDS-LAYOUT-VIEW') {
+                  if (n.offsetParent !== null) return n;
+                  if (!first) first = n;
+                }
+                if (n.shadowRoot) st.push(n.shadowRoot);
+                if (n.children) for (const c of n.children) st.push(c);
+              }
+              return first;
+            };
+            const cs = getComputedStyle(findView() || document.documentElement);
+            const h = cs.getPropertyValue('--header-height').trim();
+            return h ? '--header-height ' + h : '--header-height not set';
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a7
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: SIDEBAR
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b7
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const ds = hass && hass.dockedSidebar;
+            const t = { docked: 'docked (wide)', auto: 'narrow (icons only)', always_hidden: 'hidden' };
+            return ds ? (t[ds] || ds) + '  [' + ds + ']' : 'unknown (hass.dockedSidebar missing)';
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a8
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: FONT SCALE
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b8
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const p = document.createElement('div');
+            p.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;display:inline-block;font-size:100px;line-height:1;font-family:sans-serif';
+            p.textContent = 'Hg';
+            document.body.appendChild(p);
+            const s = Math.round(p.getBoundingClientRect().height);
+            document.body.removeChild(p);
+            return s + ' %' + (Math.abs(s - 100) <= 1 ? '  (normal)' : '  (NOT normal, factor ' + String(s / 100) + ')');
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a9
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: 100DVH / VH / SVH
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b9
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const probe = h => {
+              try {
+                const d = document.createElement('div');
+                d.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;height:' + h;
+                document.body.appendChild(d);
+                const r = d.offsetHeight;
+                d.remove();
+                return r;
+              } catch (e) { return '?'; }
+            };
+            let ok = false;
+            try { ok = CSS.supports('height', '100dvh'); } catch (e) { ok = false; }
+            return ok ? probe('100dvh') + ' / ' + probe('100vh') + ' / ' + probe('100svh') : 'dvh NOT supported, 100vh = ' + probe('100vh');
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a10
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: INPUT
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b10
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const m = q => { try { return window.matchMedia(q).matches; } catch (e) { return false; } };
+            const pointer = m('(pointer: coarse)') ? 'finger' : (m('(pointer: fine)') ? 'mouse' : 'none');
+            return 'Touch ' + (navigator.maxTouchPoints || 0) + '  ·  pointer ' + pointer + '  ·  hover ' + (m('(hover: hover)') ? 'yes' : 'no');
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a11
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: BROWSER
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b11
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const u = navigator.userAgent || '';
+            const t = [];
+            const m = u.match(/Silk\/([0-9]+)/);
+            if (m) t.push('Silk ' + m[1]);
+            if (/; wv\)/.test(u)) t.push('WebView');
+            const c = u.match(/Chrom(?:e|ium)\/([0-9]+)/);
+            t.push(c ? 'Chrome ' + c[1] : 'Chrome ?');
+            const a = u.match(/Android ([0-9.]+)/);
+            if (a) t.push('Android ' + a[1]);
+            const g = u.match(/\b(AFT[A-Z0-9]+)\b/);
+            if (g) t.push(g[1]);
+            return t.join(' · ');
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a12
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: FEATURES
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b12
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const s = (p, v) => { try { return CSS.supports(p, v); } catch (e) { return false; } };
+            const list = [['dvh', s('height', '100dvh')], ['grid', s('display', 'grid')], ['gap', s('gap', '1px')], ['min()', s('width', 'min(1px, 2px)')], ['aspect-ratio', s('aspect-ratio', '1 / 1')]];
+            const missing = list.filter(x => !x[1]).map(x => x[0]);
+            return missing.length ? 'MISSING: ' + missing.join(', ') : 'all present: dvh grid gap min() aspect-ratio';
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a13
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: HOME ASSISTANT
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b13
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const sel = hass && hass.selectedTheme && hass.selectedTheme.theme;
+            const th = hass && hass.themes;
+            const name = sel || (th && th.theme) || '?';
+            const dark = th && th.darkMode;
+            const lang = (hass && hass.locale && hass.locale.language) || (hass && hass.language) || '?';
+            const zone = (hass && hass.config && hass.config.time_zone) || '?';
+            return 'Theme ' + name + ' (' + (dark ? 'dark' : 'light') + ')  ·  ' + lang + '  ·  ' + zone;
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a14
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: MEASURED AT
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b14
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            const d = new Date();
+            const z = n => String(n).padStart(2, '0');
+            return z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()) + '  (refreshed every minute)';
+          ]]]
+        show: true
+        position: center-left
+        font_size: 18
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: a15
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: USER-AGENT
+        show: true
+        position: center-left
+        font_size: 14
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: b15
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      name:
+        content: |-
+          [[[
+            return (navigator.userAgent || '').slice(0, 190);
+          ]]]
+        show: true
+        position: center-left
+        font_size: 11
+        color: var(--lcars-ui-secondary, var(--lcards-blue-light))
+        padding:
+          left: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time

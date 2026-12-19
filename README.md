@@ -1,0 +1,126 @@
+# LCARdS Mockup Editor
+
+A sketch tool for [LCARdS](https://github.com/snootched/LCARdS) views in Home Assistant. Draw the screen instead of describing it: place elbows, bars, buttons, text, values, tables, sliders and placeholder areas on a canvas the size of your target device, then copy a **layout plan**: a short text with every position, size and theme role. Paste the plan into a chat with an AI assistant (for example Claude with the LCARdS skill) and have it build the real `custom:lcards-layout-view`.
+
+An unofficial community tool, not part of LCARdS.
+
+## Why a layout plan
+
+Describing a screen in words ("a bar at the top, three buttons below on the left, a bit smaller") leaves every size open, and a photo or hand sketch has to be interpreted. Both lead to rounds of "a bit further left". The layout plan removes the guessing: it states, for every element, its type, position, width and height in CSS px, its theme role, its label and, if you entered them, the entity and tap action. Whoever builds the view, an AI assistant or you, reads the numbers instead of estimating them.
+
+The plan records **roles** (`ui-primary`, `card-button` …), not colours, so the finished view follows whichever HA-LCARS theme is active. The theme picker in the editor is for preview only.
+
+The workflow:
+
+1. **Measure** the target device with `measure_screen.yaml` (below).
+2. **Sketch** in the editor at exactly that size.
+3. **Copy plan** and paste it into your chat with the AI assistant, with a sentence on what the view is for.
+4. The assistant builds the `custom:lcards-layout-view`. To change it later, have it send the view back as a plan, **Load plan**, keep drawing.
+
+## Measure the screen first
+
+The size you sketch at must be the size of the view **on the device, in the app it runs in**. The same screen reports different numbers in different apps: one car radio measured 1143 × 626 CSS px for the view in the Home Assistant Companion app and 867 × 520 in Firefox. Font scaling, the sidebar and the theme change the numbers too. So measure, don't estimate.
+
+`measure_screen.yaml` is a read-only LCARdS view that shows these numbers on the device itself. It needs LCARdS (2026.11.0 or newer) and, for the once-a-minute refresh, the *Time & Date* integration (`sensor.time`).
+
+1. **Add it as an extra view** to the dashboard that runs on the device: Dashboard → pencil → ⋮ → **Raw configuration editor**, paste the file as another entry under `views:` (mind the indentation). Or add a new view and paste it into that view's YAML editor.
+2. **Match the theme.** If your real view has a `theme:` line (for example `theme: LCARS TNG`), uncomment the same line in the measurement view. The theme sets the header height and with it the top edge of the view (40 px with an HA-LCARS theme, 56 px without).
+3. **Open it on the device**, in the app the dashboard will run in, **not in edit mode** (leave the editor with *Done*).
+4. **Read the line `VIEW`**, for example `1143 × 626 · top 56 · left 0`. The first two numbers are the width and height for the editor.
+5. **Check `FONT SCALE`.** If it isn't 100 %, the device enlarges all text (130 % means every font size appears 1.3× larger). Sketch with the sizes you want to see and add a note to the plan, so the builder divides the font sizes by that factor.
+6. Delete the view when you're done, or keep it for the next device.
+
+The rulers at the top and left (100 px per section) are a cross-check on a photo: count the sections to the edge. If a ruler is cut off at the top or left, something covers that edge, usually the Home Assistant header.
+
+## Installation
+
+The editor is a single file, `index.html`, with no build step and no libraries. Nothing has to be installed in Home Assistant for it to work, and LCARdS does not need to be installed on the machine you sketch on. The Antonio font loads from Google Fonts; offline it falls back to a narrow system font (the sizes in the plan stay the same).
+
+Pick one of three ways.
+
+### A. Open it in a browser
+
+1. Download `index.html` (open the file on GitHub, then **Download raw file**).
+2. Double-click it. It opens in your default browser.
+
+### B. Run it from Home Assistant, with a sidebar entry
+
+Use this to sketch on the same screen you build on. No `configuration.yaml` edits are needed.
+
+1. **Get to the config folder.** Use one of the add-ons *File editor*, *Studio Code Server* or *Samba share* (Settings → Add-ons → Add-on store).
+2. **Create the folder `www`** next to `configuration.yaml` if it doesn't exist yet. If you had to create it, **restart Home Assistant** once (Settings → System → ⋮ → Restart), otherwise `/local/` won't serve it.
+3. **Copy the file** into it as `www/lcards-mockup-editor.html`.
+4. **Open it:** `http://<your-ha>:8123/local/lcards-mockup-editor.html`.
+5. **Optional, sidebar entry:** Settings → Dashboards → **Add dashboard** → **Webpage**, URL `/local/lcards-mockup-editor.html`, give it a title and an icon (for example `mdi:pencil-ruler`).
+
+Updating: replace the file and reload the page (Ctrl+F5 if the browser shows the old version). Your sketch stays, it is kept in the browser.
+
+> Files under `/config/www` are served at `/local/` **without Home Assistant sign-in**. The editor holds nothing secret, but don't put anything private next to it.
+
+### C. Use the hosted page
+
+If GitHub Pages is enabled for this repository, the editor runs at the repository's Pages address (see the *About* box on the right). Nothing to download.
+
+### Where sketches are kept
+
+Each browser keeps its own sketch (browser storage). A sketch drawn on the PC does not appear on the tablet. To move one, use **Copy plan** on one device and **Load plan** on the other. The copied plan is what lasts: keep it, for example in a text file or in your chat.
+
+## Features
+
+- Canvas size in CSS px, as measured on the target device (without the Home Assistant header); rotate for portrait.
+- A palette whose tiles show what they insert, in the preview theme. **Frames**: the four corners header-left, header-right, footer-left, footer-right as segmented (double) LCARdS elbows, ready to drag in.
+- Drag elements from the palette; snapping to a grid, to the edges of other elements and to a fixed gap (4–10 px); hold Alt to place freely.
+- Colours by theme role (`ui-primary` … `card-bottom`), previewed in the 21 HA-LCARS themes.
+- Undo/redo, Ctrl+C / Ctrl+V / Ctrl+X, duplicate, layers.
+- A trace image (photo or screenshot) under the sketch.
+- Load a plan back to keep drawing on it.
+
+The sketch is kept only in the browser that drew it. The copied plan is what lasts.
+
+## Layout plan (format version 2)
+
+Plans from editor v2.0 that use `corner` (tl/tr/bl/br) for elbows still load.
+
+```
+# LCARdS Mockup Editor – layout plan
+{
+ "format": "lcards-mockup",
+ "format_version": 2,
+ "view": "Example",
+ "width": 1143,
+ "height": 626,
+ "preview_theme": "LCARS TNG",
+ "notes": "",
+ "elements": [
+  {"type": "elbow", "x": 0, "y": 20, "w": 520, "h": 150, "role": "ui-primary",
+   "elbow_type": "header-left", "style": "segmented", "bw": 90, "bh": 20, "ro": 45, "ri": 22,
+   "gap": 4, "inner_bw": 30, "inner_bh": 10, "inner_role": "ui-secondary", "label": "V1.0", "size": 14},
+  {"type": "button", "x": 0, "y": 176, "w": 100, "h": 60, "role": "card-button",
+   "shape": "square", "label": "LIGHTS", "size": 20, "align": "right", "text_color": "auto",
+   "entity": "light.desk", "tap": "toggle"}
+ ]
+}
+```
+
+- Sizes in CSS px, origin at the top left of the view. Element order = drawing order (back to front).
+- `role`: theme role; text on a surface uses the role's `-text` partner variable.
+- `elbow` = `custom:lcards-elbow`: `elbow_type` = `elbow.type` (header-left, header-right, footer-left, footer-right, header/footer-contained, header/footer-open), `style` simple | segmented. `bw`, `bh`, `ro`, `ri` = `bar_width`, `bar_height`, `outer_curve`, `inner_curve` (segmented: of the outer segment). Segmented only: `gap`, `inner_bw`, `inner_bh`, `inner_role` = `segments.gap` and the inner segment. LCARdS draws segmented only on the four corners.
+- `button`: `shape` round | round-left | round-right | square; `align` left | center | right.
+- `table`: `rows` = lines, cells separated by `|`; `columns` = widths in px, `*` shares the rest.
+- `slider`: `direction` horizontal | vertical, `value` = sample position in %.
+- Every element may carry `entity`, `tap` and `note`.
+
+Plans from version 1 (German keys) still load.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The editor (single file) |
+| `measure_screen.yaml` | Measurement view for the target device (LCARdS) |
+| `README.md` | This guide |
+| `LICENSE` | MIT licence |
+
+## Licence
+
+MIT, see `LICENSE`. Theme role colours are taken from [HA-LCARS](https://github.com/th3jesta/ha-lcars) (MIT).
