@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.20 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.21 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.20</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.21</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -60,6 +60,12 @@ aside h3{margin:6px 0 8px;font-size:15px;color:var(--acc);text-transform:upperca
 .pal button:hover{border-color:var(--sel)}
 .pal svg{width:100%;height:42px;display:block;pointer-events:none}
 .pal span{pointer-events:none}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px}
+.tabs button{min-height:30px;padding:3px 6px;font-size:14px;border-radius:0 14px 14px 0;background:#2b3040;color:var(--ink)}
+.tabs button.on{background:var(--acc);color:#000}
+.pane{display:none}.pane.on{display:block}
+h4.sub{margin:4px 0 6px;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.pane h4.sub+.pal{margin-bottom:8px}
 #list{list-style:none;margin:0;padding:0;font-size:15px}
 #list li{padding:5px 6px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:6px}
 #list li span{color:var(--mut)}
@@ -86,19 +92,16 @@ label[for=p_width],label[for=p_height]{color:#93E1FF}
 </style>
 <main>
   <aside>
-    <h3>Elements</h3>
-    <div class="pal" id="pal"></div>
-    <h3 style="margin-top:14px">Bars</h3>
-    <div class="pal" id="pal3"></div>
-    <h3 style="margin-top:14px">Icon buttons</h3>
-    <div class="pal" id="pal5"></div>
-    <h3 style="margin-top:14px">Sliders</h3>
-    <div class="pal" id="pal4"></div>
-    <h3 style="margin-top:14px">Frames</h3>
-    <div class="pal" id="pal2"></div>
+    <div class="tabs" role="tablist" aria-label="Element groups">
+      <button role="tab" data-tab="el">Elements</button><button role="tab" data-tab="bars">Bars</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="fr">Frames</button>
+    </div>
+    <div class="pane" data-pane="el"><div class="pal" id="pal"></div></div>
+    <div class="pane" data-pane="bars"><div class="pal" id="pal3"></div></div>
+    <div class="pane" data-pane="ctl"><h4 class="sub">Buttons</h4><div class="pal" id="pal5"></div><h4 class="sub">Sliders</h4><div class="pal" id="pal4"></div></div>
+    <div class="pane" data-pane="fr"><div class="pal" id="pal2"></div></div>
     <h3 style="margin-top:16px">Layers</h3>
     <ul id="list"></ul>
-    <p class="hint">Drag elements onto the canvas (a click drops one in the middle). Shift+click or a box dragged on empty canvas selects several; Ctrl+A selects all. Topmost layer first. Handles resize; hold Alt while dragging to turn snapping off. Arrow keys move 1 px, with Shift 10 px, with Alt they resize. Ctrl+C / Ctrl+V / Ctrl+X, Ctrl+D duplicates, Del deletes.</p>
+    <p class="hint">Pick a tab, then drag elements onto the canvas (a click drops one in the middle). Shift+click or a box dragged on empty canvas selects several; Ctrl+A selects all. Topmost layer first. Handles resize; hold Alt while dragging to turn snapping off. Arrow keys move 1 px, with Shift 10 px, with Alt they resize. Ctrl+C / Ctrl+V / Ctrl+X, Ctrl+D duplicates, Del deletes.</p>
   </aside>
   <div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
   <aside class="r" id="props"></aside>
@@ -191,7 +194,7 @@ const TYPES = {
  area:   {n:"Area",   d:{w:240,h:160,role:"ui-quaternary",label:"MAP / CHART",size:20}}
 };
 // Palette: the eight elements, then the four corners as segmented LCARdS elbows
-const PAL1 = ["elbow","button","text","value","table","area"].map(t => ({t, n:TYPES[t].n}));
+const PAL1 = ["elbow","text","value","table","area"].map(t => ({t, n:TYPES[t].n}));
 // Bars: horizontal, vertical, Picard column (stacked segments), bar with a strip, slanted ends
 const PAL3 = [
   {t:"bar", n:"Bar"},
@@ -206,7 +209,7 @@ const ICONS = [["","none"],["mdi:plus","plus +"],["mdi:minus","minus −"],["mdi
   ["mdi:arrow-up","arrow up"],["mdi:arrow-down","arrow down"],["mdi:arrow-left","arrow left"],["mdi:arrow-right","arrow right"],["mdi:chevron-up","chevron up"],["mdi:chevron-down","chevron down"],
   ["mdi:stop","stop"],["mdi:play","play"],["mdi:pause","pause"],["custom","other MDI icon …"]];
 const iconBtn = (n, icon) => ({t:"button", n, o:{w:52, h:34, shape:"rounded", corner:7, label:"", icon, icon_size:0}});
-const PAL5 = [iconBtn("Plus","mdi:plus"), iconBtn("Minus","mdi:minus"), iconBtn("Up ▲","mdi:menu-up"), iconBtn("Down ▼","mdi:menu-down"),
+const PAL5 = [{t:"button", n:"Button"}, iconBtn("Plus","mdi:plus"), iconBtn("Minus","mdi:minus"), iconBtn("Up ▲","mdi:menu-up"), iconBtn("Down ▼","mdi:menu-down"),
   iconBtn("Arrow up","mdi:arrow-up"), iconBtn("Stop","mdi:stop"), iconBtn("Arrow down","mdi:arrow-down"), iconBtn("Play","mdi:play")];
 // Sliders: the gauge (scale) and pills looks of custom:lcards-slider, flat and upright
 const PAL4 = [
@@ -935,6 +938,14 @@ $("list").addEventListener("click", ev => {
 
 // ── Palette with drag and drop ─────────────────────────────────────────────
 const PALS = [...PAL1, ...PAL3, ...PAL5, ...PAL4, ...PAL2];
+// Palette tabs; the last one used is remembered
+function showTab(t){
+  document.querySelectorAll(".tabs button").forEach(b => { const on = b.dataset.tab===t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.dataset.pane===t));
+  try{ localStorage.setItem(KEY+"-tab", t); }catch(e){}
+}
+document.querySelector(".tabs").addEventListener("click", ev => { const b = ev.target.closest("button"); if(b) showTab(b.dataset.tab); });
+{ let t = "el"; try{ t = localStorage.getItem(KEY+"-tab") || "el"; }catch(e){} showTab(document.querySelector(`.tabs [data-tab="${t}"]`) ? t : "el"); }
 const palDef = i => ({...JSON.parse(JSON.stringify(TYPES[PALS[i].t].d)), ...(PALS[i].o||{})});
 // Each tile shows a small drawing of what it inserts, in the preview theme
 function drawPalette(){
@@ -1187,7 +1198,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.20",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.21",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1295,7 +1306,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.20, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.21, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
