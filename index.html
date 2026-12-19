@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.7 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.8 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.7</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.8</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -80,6 +80,8 @@ textarea{min-height:90px;resize:vertical;font-size:15px}
     <div class="pal" id="pal"></div>
     <h3 style="margin-top:14px">Bars</h3>
     <div class="pal" id="pal3"></div>
+    <h3 style="margin-top:14px">Sliders</h3>
+    <div class="pal" id="pal4"></div>
     <h3 style="margin-top:14px">Frames</h3>
     <div class="pal" id="pal2"></div>
     <h3 style="margin-top:16px">Layers</h3>
@@ -172,24 +174,41 @@ const TYPES = {
  text:   {n:"Text",   d:{w:220,h:34,role:"card-mid",label:"TITLE",size:26,align:"left",valign:"middle"}},
  value:  {n:"Value",  d:{w:120,h:34,role:"ui-secondary",label:"21.5 °C",size:24,align:"left",valign:"middle",entity:"sensor."}},
  table:  {n:"Table",  d:{w:320,h:96,role:"ui-secondary",size:18,rows:"TIME|DESTINATION|PLATFORM\n12:04|HANNOVER HBF|3\n12:34|MINDEN|2",columns:"70 * 80"}},
- slider: {n:"Slider", d:{w:240,h:40,role:"ui-tertiary",track:"gauge",direction:"horizontal",value:60,count:12,gap:4,radius:0,end_role:"",unfilled:0.2}},
+ slider: {n:"Slider", d:{w:240,h:40,role:"ui-tertiary",track:"gauge",direction:"horizontal",value:60,count:12,gap:4,radius:0,end_role:"",unfilled:0.2,
+   scale_min:0,scale_max:100,major:10,minor:5,show_labels:"yes",fill:"yes",pointer:"none",pointer_role:"ui-tertiary",ticks_role:"ui-secondary",cap_start:0,cap_end:0,cap_role:"ui-secondary",corner:0}},
  area:   {n:"Area",   d:{w:240,h:160,role:"ui-quaternary",label:"MAP / CHART",size:20}}
 };
 // Palette: the eight elements, then the four corners as segmented LCARdS elbows
-const PAL1 = ["elbow","button","text","value","table","slider","area"].map(t => ({t, n:TYPES[t].n}));
+const PAL1 = ["elbow","button","text","value","table","area"].map(t => ({t, n:TYPES[t].n}));
 // Bars: horizontal, vertical, Picard column (stacked segments), bar with a strip, slanted ends
 const PAL3 = [
   {t:"bar", n:"Bar"},
   {t:"bar", n:"Vertical bar", o:{orientation:"vertical", w:31, h:200}},
   {t:"bar", n:"Picard column", o:{orientation:"vertical", w:44, h:300, segments:"4 1 2 1 3", gap:4, seg_roles:"ui-secondary ui-tertiary card-mid ui-quaternary"}},
-  {t:"bar", n:"Bar + strip", o:{w:300, h:30, style:"segmented", segments:"5 1 2", gap:6, inner_th:6, inner_gap:4, inner_segments:"1"}},
+  {t:"bar", n:"Bar + strip", o:{w:300, h:30, style:"segmented", segments:"5 1 2", gap:6, inner_th:6, inner_gap:4, inner_segments:"same"}},
   {t:"bar", n:"Slanted bar", o:{w:240, h:31, ends:"slant-end", slant:18}},
-  {t:"bar", n:"Parallelogram", o:{w:260, h:31, ends:"parallelogram", segments:"2 1 1", gap:6, slant:14}},
+  {t:"bar", n:"Parallelogram", o:{w:260, h:31, ends:"parallelogram", segments:"2 1 1", gap:6, slant:14}}
+];
+// Sliders: the gauge (scale) and pills looks of custom:lcards-slider, flat and upright
+const PAL4 = [
+  {t:"slider", n:"Slider (fill)"},
+  {t:"slider", n:"Scale", o:{w:300, h:46, fill:"no", pointer:"triangle", value:30, scale_min:0, scale_max:70, major:10, minor:2, role:"ui-secondary", ticks_role:"ui-secondary", pointer_role:"ui-tertiary"}},
+  {t:"slider", n:"Scale upright", o:{direction:"vertical", w:52, h:240, fill:"no", pointer:"triangle", value:40, scale_min:0, scale_max:100, major:20, minor:5, role:"ui-secondary", pointer_role:"ui-tertiary"}},
   {t:"slider", n:"Level bar", o:{track:"pills", w:260, h:24, count:16, gap:4, value:65, role:"ui-secondary", end_role:"ui-tertiary"}},
-  {t:"slider", n:"Level column", o:{track:"pills", direction:"vertical", w:30, h:220, count:14, gap:4, value:60, role:"ui-secondary", end_role:"ui-tertiary"}}
+  {t:"slider", n:"Level column", o:{track:"pills", direction:"vertical", w:30, h:220, count:14, gap:4, value:60, role:"ui-secondary", end_role:"ui-tertiary"}},
+  {t:"slider", n:"Pills with caps", o:{track:"pills", w:320, h:32, count:40, gap:3, value:100, role:"ui-quaternary", unfilled:0.2, cap_start:18, cap_end:12, cap_role:"ui-secondary", corner:14}},
+  {t:"slider", n:"Pills caps upright", o:{track:"pills", direction:"vertical", w:32, h:240, count:30, gap:3, value:70, role:"ui-quaternary", cap_start:12, cap_end:16, cap_role:"ui-secondary", corner:14}}
 ];
 const isPills = e => e.track==="pills";
+const isGauge = e => e.track!=="pills";
+const hasCaps = e => +e.cap_start>0 || +e.cap_end>0;
 const nSegs = w => String(w||"").trim().split(/\s+/).filter(v => +v > 0).length;
+const segRoles = e => String(e.seg_roles||"").trim().split(/\s+/).filter(Boolean);
+const segMode = e => { const r = segRoles(e); return !r.length ? "same" : (r.length===2 && r[0]===e.role) ? "alternate" : "custom"; };
+const stripMode = e => /^\s*same\s*$/i.test(e.inner_segments||"") ? "same" : nSegs(e.inner_segments)<=1 ? "continuous" : "custom";
+const stripW = e => stripMode(e)==="same" ? e.segments : e.inner_segments;
+const SEGMODES = e => [["same","all in the colour above"],["alternate","alternate with a second colour"],...(segMode(e)==="custom"?[["custom","from the template ("+segRoles(e).length+" colours)"]]:[])];
+const STRIPMODES = e => [["continuous","continuous"],["same","split like the bar"],...(stripMode(e)==="custom"?[["custom","own split (from a plan)"]]:[])];
 const barStrip = e => e.style==="segmented";
 const PAL2 = ["header-left","header-right","footer-left","footer-right"].map(et => ({t:"elbow", n:et,
   o:{elbow_type:et, style:"segmented", w:360, h:160, bw:90, bh:20, ro:45, ri:22, gap:4, inner_bw:30, inner_bh:10}}));
@@ -204,20 +223,25 @@ const FIELDS = {
  bar:[["orientation","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],
    ["ends","Ends","sel",[["square","square"],["round","round both"],["round-start","round start (left/top)"],["round-end","round end (right/bottom)"],["slant-start","slanted start"],["slant-end","slanted end"],["parallelogram","parallelogram (every segment)"]]],
    ["slant","Slant (px)","num",null,e=>/slant|parallelogram/.test(e.ends)],
-   ["segments","Segments (weights, e.g. 3 1 2)","txt"],
-   ["gap","Gap between segments","num",null,e=>nSegs(e.segments)>1||(barStrip(e)&&nSegs(e.inner_segments)>1)],
-   ["seg_roles","Segment roles (cycled, optional)","txt",null,e=>nSegs(e.segments)>1],
+   ["segcount","Segments (drag the orange handles to change widths)","num",null,null,e=>nSegs(e.segments)||1,(e,v)=>{ const n=Math.max(1,Math.min(40,Math.round(v))); if(n!==(nSegs(e.segments)||1)) e.segments = Array(n).fill(1).join(" "); }],
+   ["gap","Gap between segments","num",null,e=>nSegs(e.segments)>1||(barStrip(e)&&nSegs(stripW(e))>1)],
+   ["segmode","Segment colours","sel",null,e=>nSegs(e.segments)>1,e=>segMode(e),(e,v)=>{ if(v==="same") e.seg_roles=""; else if(v==="alternate") e.seg_roles = e.role+" "+(e.role2||"ui-tertiary"); }],
+   ["role2","Second colour","sel",ROLES,e=>nSegs(e.segments)>1&&segMode(e)==="alternate",e=>segRoles(e)[1]||"ui-tertiary",(e,v)=>{ e.role2=v; e.seg_roles = e.role+" "+v; }],
    ["style","Style","sel",[["simple","simple"],["segmented","with strip (double)"]]],
    ["inner_side","Strip side","sel",[["bottom","below"],["top","above"],["left","left"],["right","right"]],barStrip],
    ["inner_th","Strip thickness","num",null,barStrip],["inner_gap","Gap to strip","num",null,barStrip],
-   ["inner_segments","Strip segments (1 = continuous, same = like the bar)","txt",null,barStrip],["inner_role","Strip colour (role)","sel",ROLES,barStrip]],
+   ["stripmode","Strip","sel",null,barStrip,e=>stripMode(e),(e,v)=>{ if(v==="continuous") e.inner_segments="1"; else if(v==="same") e.inner_segments="same"; }],["inner_role","Strip colour (role)","sel",ROLES,barStrip]],
  button:[["shape","Shape","sel",[["round","round both ends"],["round-left","round left"],["round-right","round right"],["square","square"]]],["label","Label","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN],["text_color","Text on surface","sel",[["auto","automatic"],["dark","dark"],["light","light"]]]],
  text:[["label","Text","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  value:[["label","Sample value","txt"],["size","Font size","num"],["align","Alignment","sel",ALIGN],["valign","Vertical","sel",VALIGN]],
  table:[["rows","Content (lines, cells separated by |)","area"],["columns","Column widths (px or *)","txt"],["size","Font size","num"]],
  slider:[["track","Look (style.track.type)","sel",[["gauge","gauge (fill bar)"],["pills","pills (level segments)"]]],["direction","Direction","sel",[["horizontal","horizontal"],["vertical","vertical"]]],["value","Sample position %","num"],
    ["count","Pills (segments.count)","num",null,isPills],["gap","Gap between pills","num",null,isPills],["radius","Pill corner radius","num",null,isPills],
-   ["end_role","Gradient end colour (role)","sel",[["","– same as colour –"],...ROLES],isPills],["unfilled","Unlit opacity 0–1","num",null,isPills]],
+   ["end_role","Gradient end colour (role)","sel",[["","– same as colour –"],...ROLES],isPills],["unfilled","Unlit opacity 0–1","num",null,isPills],
+   ["scale_min","Scale from","num",null,isGauge],["scale_max","Scale to","num",null,isGauge],["major","Big tick every","num",null,isGauge],["minor","Small tick every","num",null,isGauge],
+   ["show_labels","Numbers","sel",[["yes","show"],["no","hide"]],isGauge],["ticks_role","Tick colour (role)","sel",ROLES,isGauge],
+   ["fill","Fill bar","sel",[["yes","yes"],["no","no"]],isGauge],["pointer","Indicator","sel",[["none","none"],["triangle","triangle"]],isGauge],["pointer_role","Indicator colour (role)","sel",ROLES,e=>isGauge(e)&&e.pointer!=="none"],
+   ["cap_start","Cap at start (px, 0 = none)","num"],["cap_end","Cap at end (px, 0 = none)","num"],["cap_role","Cap colour (role)","sel",ROLES,hasCaps],["corner","Outer corner radius","num",null,hasCaps]],
  area:[["label","Name / content","txt"],["size","Font size","num"]]
 };
 const COMMON_TAIL = [["entity","Entity","txt"],["tap","On tap","txt"],["note","Note for the AI","area"]];
@@ -397,9 +421,62 @@ function barSvg(e, c){
   const eOf = en==="round"||en==="round-end" ? "round" : en==="slant-end" ? "slant" : "square";
   const g = Math.max(0,+e.gap||0), main = segs(0, L, e.segments, g), n = main.length;
   let s = main.map(([u,l],i) => `<path d="${piece(u,l,mv,mt, par?"slant":(i===0?sOf:"square"), par?"slant":(i===n-1?eOf:"square"), +e.slant||0)}" fill="${sc(i)}"/>`).join("");
-  const iw = /^\s*same\s*$/i.test(e.inner_segments||"") ? e.segments : e.inner_segments;
+  const iw = stripW(e);
   if(strip) s += segs(0, L, iw, g).map(([u,l]) => `<path d="${piece(u,l,sv,it,"square","square",0)}" fill="${col(e.inner_role)}"/>`).join("");
   return s;
+}
+// Slider: optional caps at both ends, then the track (gauge ruler or pills) between them.
+// u runs along the track (left→right, or bottom→top when upright), v across it.
+function sliderSvg(e, c){
+  const {x,y,w,h} = e, vert = e.direction==="vertical", L = vert ? h : w, T = vert ? w : h;
+  const v01 = Math.max(0,Math.min(100,+e.value||0))/100, k0 = Math.max(0,+e.cap_start||0), k1 = Math.max(0,+e.cap_end||0);
+  const cr = Math.max(0, Math.min(+e.corner||0, T/2)), cc = col(e.cap_role);
+  const P = (u,v) => vert ? [x+v, y+h-u] : [x+u, y+v];
+  const rect = (u0,len,v0,t,fill,op=1,rx=0) => { const [ax,ay] = P(u0, v0), [bx,by] = P(u0+len, v0+t);
+    return `<rect x="${Math.min(ax,bx)}" y="${Math.min(ay,by)}" width="${Math.abs(bx-ax)}" height="${Math.abs(by-ay)}" rx="${rx}" fill="${fill}" opacity="${op}"/>`; };
+  let s = "";
+  // caps: the outer corners rounded by "corner", the inner ones square
+  const cap = (u0, len, atStart) => { if(len<=0) return ""; const r = Math.min(cr, len);
+    if(!r) return rect(u0,len,0,T,cc);
+    return `<path d="${capPath(u0,len,T,r,atStart,P)}" fill="${cc}"/>`; };
+  s += cap(0, k0, true) + cap(L-k1, k1, false);
+  const g0 = k0 ? k0 + 3 : 0, g1 = k1 ? k1 + 3 : 0, A = g0, TL = Math.max(4, L-g0-g1);
+  if(e.track==="pills"){
+    const n = Math.max(2, Math.min(200, Math.round(+e.count||12))), g = Math.max(0,+e.gap||0);
+    const len = Math.max(1, (TL - g*(n-1))/n), lit = Math.round(v01*n), c2 = e.end_role ? col(e.end_role) : c;
+    const op = Math.max(0, Math.min(1, e.unfilled===""||e.unfilled===undefined ? 0.2 : +e.unfilled)), rr = Math.max(0,+e.radius||0);
+    for(let i=0;i<n;i++) s += rect(A+i*(len+g), len, 0, T, mix(c, c2, n>1 ? i/(n-1) : 0), i<lit ? 1 : op, rr);
+    return s;
+  }
+  // gauge: optional fill bar, ruler of ticks with numbers, optional triangle indicator
+  const lo = +e.scale_min||0, hi = (+e.scale_max===+e.scale_min) ? lo+100 : (+e.scale_max||100), span = hi-lo;
+  const at = val => A + TL*(val-lo)/span, tc = col(e.ticks_role||e.role), fs = Math.max(8, Math.min(13, T*0.28));
+  const barT = Math.max(3, T*0.22);
+  if(e.fill!=="no"){ s += rect(A,TL,0,barT,c,0.3) + rect(A,TL*v01,0,barT,c); }
+  const tick = (val, len) => { const u = at(val); return rect(u-0.75, 1.5, e.fill!=="no" ? barT+1 : 0, len, tc); };
+  const big = Math.max(1, +e.major||10), small = Math.max(0, +e.minor||0), base = e.fill!=="no" ? barT+1 : 0, room = T-base;
+  if(small) for(let val = lo; val <= hi+1e-9; val += small) s += tick(val, room*0.22);
+  for(let val = lo; val <= hi+1e-9; val += big){
+    s += tick(val, room*0.4);
+    if(e.show_labels!=="no"){ const [tx,ty] = P(at(val), vert ? base+room*0.5 : base+room*0.75);
+      s += `<text x="${tx}" y="${ty}" font-size="${fs}" fill="${tc}" text-anchor="${vert?"start":"middle"}" dominant-baseline="central">${Math.round(val*100)/100}</text>`; }
+  }
+  if(e.pointer==="triangle"){
+    const u = A + TL*v01, pw = Math.max(5, room*0.2), pl = room*0.5, [ax,ay] = P(u-pw, base), [bx,by] = P(u+pw, base), [cx,cy] = P(u, base+pl);
+    s += `<path d="M${ax} ${ay}L${bx} ${by}L${cx} ${cy}Z" fill="${col(e.pointer_role)}"/>`;
+  }
+  return s;
+}
+// A cap rounded on its outer end only (start = left/bottom end of the track)
+function capPath(u0, len, T, r, atStart, P){
+  const pts = atStart
+    ? [[u0+r,0],[u0+len,0],[u0+len,T],[u0+r,T]]
+    : [[u0,0],[u0+len-r,0],[u0+len-r,T],[u0,T]];
+  const [a,b,c2,d] = pts.map(q => P(q[0],q[1]).join(" "));
+  const sw = 1;   // the upright mapping is a rotation, not a mirror, so the sweep stays the same
+  return atStart
+    ? `M${a}L${b}L${c2}L${d}A${r} ${r} 0 0 ${sw} ${P(u0,T-r).join(" ")}L${P(u0,r).join(" ")}A${r} ${r} 0 0 ${sw} ${a}Z`
+    : `M${a}L${b}A${r} ${r} 0 0 ${sw} ${P(u0+len,r).join(" ")}L${P(u0+len,T-r).join(" ")}A${r} ${r} 0 0 ${sw} ${c2}L${d}Z`;
 }
 function shape(e){
   const {x,y,w,h} = e, c = col(e.role), O = $("outl").checked && !exporting;
@@ -427,25 +504,7 @@ function shape(e){
     let s=ol;
     rows.forEach((r,i)=>{ let cx=x; r.split("|").forEach((cell,j)=>{ s+=txt(cx,y+i*rh,cw[j],rh,cell.trim(),e.size,"left",i===0?col("card-mid"):c,2); cx+=cw[j]; }); });
     return s;}
-  case "slider":{
-    const v=Math.max(0,Math.min(100,+e.value||0))/100;
-    if(e.track==="pills"){
-      // Pills light up from the start (left, or bottom when upright); colour runs from role to end_role
-      const vert = e.direction==="vertical", n = Math.max(2, Math.min(200, Math.round(+e.count||12))), g = Math.max(0,+e.gap||0);
-      const L = vert ? h : w, len = Math.max(1, (L - g*(n-1))/n), lit = Math.round(v*n), c2 = e.end_role ? col(e.end_role) : c;
-      const op = Math.max(0, Math.min(1, e.unfilled===""||e.unfilled===undefined ? 0.2 : +e.unfilled)), rr = Math.max(0,+e.radius||0);
-      let s = "";
-      for(let i=0;i<n;i++){
-        const f = mix(c, c2, n>1 ? i/(n-1) : 0), o = i<lit ? 1 : op, p = i*(len+g);
-        s += vert ? `<rect x="${x}" y="${y+h-p-len}" width="${w}" height="${len}" rx="${rr}" fill="${f}" opacity="${o}"/>`
-                  : `<rect x="${x+p}" y="${y}" width="${len}" height="${h}" rx="${rr}" fill="${f}" opacity="${o}"/>`;
-      }
-      return s;
-    }
-    if(e.direction==="vertical"){ const tw=Math.max(4,w*.4), tx=x+(w-tw)/2;
-      return ol+`<rect x="${tx}" y="${y}" width="${tw}" height="${h}" fill="${c}" opacity=".3"/><rect x="${tx}" y="${y+h*(1-v)}" width="${tw}" height="${h*v}" fill="${c}"/><rect x="${x}" y="${y+h*(1-v)-2}" width="${w}" height="4" fill="${c}"/>`; }
-    const th=Math.max(4,h*.4), ty=y+(h-th)/2;
-    return ol+`<rect x="${x}" y="${ty}" width="${w}" height="${th}" fill="${c}" opacity=".3"/><rect x="${x}" y="${ty}" width="${w*v}" height="${th}" fill="${c}"/><rect x="${x+w*v-2}" y="${y}" width="4" height="${h}" fill="${c}"/>`;}
+  case "slider": return sliderSvg(e, c);
   case "area":
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-dasharray="6 4"/>`+txt(x,y,w,h,e.label,e.size,"center",c==="none"?"#fff":c);
   }
@@ -474,10 +533,11 @@ function draw(){
     const cr={nw:"nwse",se:"nwse",ne:"nesw",sw:"nesw",n:"ns",s:"ns",e:"ew",w:"ew"};
     for(const [d,[fx,fy]] of Object.entries(P))
       s += `<rect data-h="${d}" x="${e.x+e.w*fx-hs/2}" y="${e.y+e.h*fy-hs/2}" width="${hs}" height="${hs}" fill="#5ec8ff" stroke="#000" stroke-width="${k}" style="cursor:${cr[d]}-resize"/>`;
+    for(const sh of segHandles(e)) s += `<rect data-sg="${sh.j}" x="${sh.x-4*k}" y="${sh.y-7*k}" width="${8*k}" height="${14*k}" rx="${2*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:${sh.hz?"ew":"ns"}-resize"><title>Drag to change the segment widths</title></rect>`;
     for(const r of radHandles(e)) s += `<circle data-r="${r.key}" cx="${r.x}" cy="${r.y}" r="${6*k}" fill="#ff9c63" stroke="#000" stroke-width="${k}" style="cursor:ew-resize"><title>${r.key==="ro"?"Outer curve":"Inner curve"}: drag</title></circle>`;
   }
   svg.innerHTML = s;
-  if(drag?.m==="rad") return;
+  if(drag?.m==="rad" || drag?.m==="seg") return;
   $("selinfo").textContent = many ? `${msel.length} elements` : e ? `${TYPES[e.type].n} · x ${e.x} y ${e.y} · ${e.w} × ${e.h}` : "–";
 }
 const cur = () => S.elements.find(e => e.id===sel);
@@ -487,6 +547,12 @@ function elbowFrame(e){
   if(e.type!=="elbow" || t.endsWith("-open")) return null;
   const k = CORNER_OF[t] || (t.startsWith("footer") ? "bl" : "tl"), left = k==="tl"||k==="bl", top = k==="tl"||k==="tr";
   return {left, X:u => left ? e.x+u : e.x+e.w-u, Y:v => top ? e.y+v : e.y+e.h-v};
+}
+// Bar segment handles: one in each gap, dragged along the bar
+function segHandles(e){
+  if(e.type!=="bar" || nSegs(e.segments)<2) return [];
+  const hz = e.orientation!=="vertical", L = hz ? e.w : e.h, g = Math.max(0,+e.gap||0), sg = segs(0, L, e.segments, g);
+  return sg.slice(0,-1).map(([u,l],j) => { const m = u+l+g/2; return hz ? {j, hz, x:e.x+m, y:e.y+e.h/2} : {j, hz, x:e.x+e.w/2, y:e.y+m}; });
 }
 function radHandles(e){
   const f = elbowFrame(e); if(!f) return [];
@@ -500,8 +566,9 @@ function drawList(){
 }
 
 // ── Properties panel ───────────────────────────────────────────────────────
-function field([k,l,t,opts], v){
+function field([k,l,t,opts], v, e){
   const fid = "p_"+k;
+  if(typeof opts==="function") opts = opts(e);
   let inp;
   if(t==="sel") inp = `<select id="${fid}" data-k="${k}" data-t="${t}">${opts.map(([a,b])=>`<option value="${esc(a)}"${a===v?" selected":""}>${esc(b)}</option>`).join("")}</select>`;
   else if(t==="area") inp = `<textarea id="${fid}" data-k="${k}" data-t="${t}">${esc(v)}</textarea>`;
@@ -545,7 +612,7 @@ function drawProps(){
   const role = ["role", isText ? "Text colour (role)" : "Colour (role)", "sel", ROLES];
   P.innerHTML = `<h3>${esc(TYPES[e.type].n)}</h3><div class="f">`+
     field(["x","X","num"],e.x)+field(["y","Y","num"],e.y)+field(["w","Width","num"],e.w)+field(["h","Height","num"],e.h)+
-    field(role,e.role)+FIELDS[e.type].filter(f=>!f[4]||f[4](e)).map(f=>field(f,e[f[0]])).join("")+COMMON_TAIL.map(f=>field(f,e[f[0]]??"")).join("")+
+    field(role,e.role)+FIELDS[e.type].filter(f=>!f[4]||f[4](e)).map(f=>field(f.length>3&&f[3]===null&&{segmode:1,stripmode:1}[f[0]] ? [f[0],f[1],f[2],f[0]==="segmode"?SEGMODES:STRIPMODES] : f, f[5] ? f[5](e) : e[f[0]], e)).join("")+COMMON_TAIL.map(f=>field(f,e[f[0]]??"")).join("")+
     `</div><div class="row"><button class="g" id="fwd">Bring forward</button><button class="g" id="bwd">Send back</button></div>
     <div class="row"><button class="g" id="dup">Duplicate</button><button class="g" id="del">Delete</button></div>
     ${e.role==="card-bottom"?'<p class="hint">card-bottom is a poor “off” colour for buttons: in 6 of the 24 HA-LCARS themes it equals ui-primary.</p>':""}`;
@@ -591,7 +658,10 @@ svg.addEventListener("pointerdown", ev => {
   const h = ev.target.closest("[data-h]"), g = ev.target.closest("[data-id]");
   const p = pt(ev);
   const add = ev.shiftKey||ev.ctrlKey||ev.metaKey, rh = ev.target.closest("[data-r]");
-  if(rh && cur()){ drag={m:"rad",key:rh.dataset.r,p,o:{...cur()},moved:false}; }
+  const sgh = ev.target.closest("[data-sg]");
+  if(sgh && cur()){ const o = cur(), hz = o.orientation!=="vertical", L = hz ? o.w : o.h, g = Math.max(0,+o.gap||0);
+    drag={m:"seg",j:+sgh.dataset.sg,p,o:{...o},lens:segs(0,L,o.segments,g).map(x=>x[1]),hz,moved:false}; }
+  else if(rh && cur()){ drag={m:"rad",key:rh.dataset.r,p,o:{...cur()},moved:false}; }
   else if(h && cur() && msel.length<=1){ drag={m:"r",d:h.dataset.h,p,o:{...cur()},moved:false}; }
   else if(g){
     const id=+g.dataset.id;
@@ -619,6 +689,15 @@ function dragMove(ev){
   const e = cur(), o = drag.o, dx = p.x-drag.p.x, dy = p.y-drag.p.y;
   if(!drag.moved && Math.abs(dx)+Math.abs(dy) < 2/zoom) return;
   drag.moved = true; guides = [];
+  if(drag.m==="seg"){
+    const du = drag.hz ? dx : dy, j = drag.j, a = drag.lens[j], b = drag.lens[j+1], tot = a+b;
+    let na = Math.round(Math.max(4, Math.min(tot-4, a+du)));
+    if(!noSnap){ const sn = +$("snap").value; na = Math.round(na/sn)*sn; na = Math.max(4, Math.min(tot-4, na)); }
+    const lens = [...drag.lens]; lens[j] = na; lens[j+1] = tot-na;
+    e.segments = lens.map(v => Math.round(v)).join(" ");
+    $("selinfo").textContent = "Segment " + (j+1) + ": " + na + " px · segment " + (j+2) + ": " + Math.round(tot-na) + " px";
+    draw(); return;
+  }
   if(drag.m==="rad"){
     const f = elbowFrame(o), du = f.left ? dx : -dx, k = drag.key;
     const max = k==="ro" ? Math.min(o.w, o.h) : Math.max(0, Math.min(o.w-o.bw, o.h-o.bh));
@@ -663,7 +742,7 @@ $("list").addEventListener("click", ev => {
 });
 
 // ── Palette with drag and drop ─────────────────────────────────────────────
-const PALS = [...PAL1, ...PAL3, ...PAL2];
+const PALS = [...PAL1, ...PAL3, ...PAL4, ...PAL2];
 const palDef = i => ({...JSON.parse(JSON.stringify(TYPES[PALS[i].t].d)), ...(PALS[i].o||{})});
 // Each tile shows a small drawing of what it inserts, in the preview theme
 function drawPalette(){
@@ -672,7 +751,7 @@ function drawPalette(){
     return `<button data-i="${i}" title="Drag onto the canvas"><svg viewBox="${-pad} ${-pad} ${d.w+2*pad} ${d.h+2*pad}" preserveAspectRatio="xMidYMid meet"><style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>${shape(e)}</svg><span>${esc(p.n)}</span></button>`;
   };
   let i0 = 0;
-  for(const [list, box] of [[PAL1,"pal"],[PAL3,"pal3"],[PAL2,"pal2"]]){ const base = i0; $(box).innerHTML = list.map((p,j)=>tile(p,base+j)).join(""); i0 += list.length; }
+  for(const [list, box] of [[PAL1,"pal"],[PAL3,"pal3"],[PAL4,"pal4"],[PAL2,"pal2"]]){ const base = i0; $(box).innerHTML = list.map((p,j)=>tile(p,base+j)).join(""); i0 += list.length; }
 }
 function newEl(i, x, y){
   const e = {id:nid++, type:PALS[i].t, x, y, ...palDef(i)};
@@ -681,7 +760,7 @@ function newEl(i, x, y){
 let pal = null;
 const ghost = $("ghost");
 function overSvg(ev){ const r = svg.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom; }
-for(const PALBOX of [$("pal"), $("pal3"), $("pal2")]){
+for(const PALBOX of [$("pal"), $("pal3"), $("pal4"), $("pal2")]){
 PALBOX.addEventListener("pointerdown", ev => {
   const b = ev.target.closest("button"); if(!b) return;
   pal = {i:+b.dataset.i, sx:ev.clientX, sy:ev.clientY, moved:false, e:null};
@@ -727,13 +806,17 @@ $("props").addEventListener("input", ev => {
   let v = ev.target.value; if(ev.target.dataset.t==="num"){ if(v==="") return; v = +v; }
   const e = cur();
   if(k==="bgop"){ bg.op = Math.max(0,Math.min(1,v)); saveBg(); draw(); return; }
-  if(e) e[k] = v; else { S[k] = v; if(k==="width"||k==="height") S[k]=Math.max(50,Math.round(v)); }
+  if(e){
+    const def = (FIELDS[e.type]||[]).find(f => f[0]===k);
+    if(def && def[6]) def[6](e, v); else e[k] = v;
+    if(k==="role" && e.type==="bar" && segMode(e)!=="custom" && segRoles(e).length===2) e.seg_roles = v+" "+segRoles(e)[1];
+  } else { S[k] = v; if(k==="width"||k==="height") S[k]=Math.max(50,Math.round(v)); }
   draw(); drawList();
 });
 $("props").addEventListener("change", ev => {
   const k = ev.target.dataset.k; if(!k || k==="bgop") return;
   if(k==="mrole"){ if(ev.target.value){ for(const o of selEls()) o.role = ev.target.value; draw(); commit(); } return; }
-  commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation","track"].includes(k)) drawProps();
+  commit(); if(["style","elbow_type","ends","segments","inner_segments","orientation","track","segcount","segmode","stripmode","pointer","cap_start","cap_end"].includes(k)) drawProps();
 });
 $("props").addEventListener("click", ev => {
   const id = ev.target.id, e = cur(), L = S.elements;
@@ -858,11 +941,16 @@ new ResizeObserver(() => { if($("zoom").value==="fit") draw(); }).observe(stage)
 function plan(){
   const keep = e => {
     const o = {type:e.type, x:e.x, y:e.y, w:e.w, h:e.h, role:e.role};
-    for(const f of FIELDS[e.type]) if(!f[4] || f[4](e)) o[f[0]] = e[f[0]];
+    for(const f of FIELDS[e.type]) if(!f[6] && (!f[4] || f[4](e))) o[f[0]] = e[f[0]];
+    if(e.type==="bar"){
+      o.segments = String(e.segments||"1").trim() || "1";
+      if(nSegs(e.segments)>1 && segRoles(e).length) o.seg_roles = e.seg_roles;
+      if(barStrip(e)) o.inner_segments = stripMode(e)==="same" ? "same" : (e.inner_segments||"1");
+    }
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.7",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.8",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -877,6 +965,8 @@ function plan(){
    "#   inner_th thickness, inner_gap, inner_segments (weights; same = the bar's segments), inner_role), drawn inside the bar's box.",
    "# slider = custom:lcards-slider: track gauge|pills (style.track.type), direction = style.track.orientation, value = sample %;",
    "#   pills: count/gap/radius = segments.count/gap/shape.radius, role → gradient.start, end_role → gradient.end, unfilled = unlit opacity.",
+   "#   gauge: scale_min/max = style.track.display.min/max, major/minor = scale.tick_marks intervals, fill = progress_bar,",
+   "#   pointer triangle = gauge.indicator; cap_start/cap_end/cap_role/corner = style.border caps and corner radius.",
    "# button shape: round | round-left | round-right | square. align: left | center | right; valign: top | middle | bottom",
    "#   (together they give the LCARdS text position, e.g. bottom-right).",
    "# table: rows = lines, cells separated by |; columns = widths in px, * shares the rest.",
@@ -941,7 +1031,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.7, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.8, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
