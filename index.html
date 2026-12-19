@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.4 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.5 – 2026-12-19 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -33,7 +33,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.4</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.5</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -403,6 +403,9 @@ function drawProps(){
       field(["width","Width (CSS px)","num"],S.width)+field(["height","Height (CSS px)","num"],S.height)+
       field(["notes","Notes for the AI","area"],S.notes)+`</div>
       <div class="row"><button class="g" id="rot">Rotate (W ↔ H)</button></div>
+      <h3>Paste measurement</h3>
+      <div class="f"><div class="w"><label for="measure">Text from measure_screen (VIEW line or the top block)</label><textarea id="measure" style="min-height:60px" placeholder="1143 × 626 · FONT SCALE 130 %"></textarea></div></div>
+      <div class="row"><button class="g" id="measok">Apply size</button></div>
       ${bg?.src?`<h3>Trace image</h3><div class="f">${field(["bgop","Opacity 0–1","num"],bg.op)}</div><div class="row"><button class="g" id="bgdel">Remove image</button></div>`:""}
       <p class="hint">Width and height are the measured area of the view on the target device (without the Home Assistant header). The theme (top bar, ◀ ▶, Compare) is for preview only; the plan records roles, not colours.</p>`;
     return;
@@ -566,6 +569,7 @@ $("props").addEventListener("change", ev => {
 $("props").addEventListener("click", ev => {
   const id = ev.target.id, e = cur(), L = S.elements;
   if(id==="rot"){ [S.width,S.height]=[S.height,S.width]; drawAll(); commit(); }
+  if(id==="measok") applyMeasurement($("measure").value);
   if(id==="bgdel"){ bg=null; saveBg(); drawAll(); }
   if(!e) return;
   const i = L.indexOf(e);
@@ -576,6 +580,23 @@ $("props").addEventListener("click", ev => {
   else return;
   drawAll(); commit();
 });
+// Read width × height (and font scale) from the measurement view's text, however it was copied or typed
+function applyMeasurement(t){
+  t = String(t||"");
+  const pick = re => { const m = t.match(re); return m ? [+m[1], +m[2]] : null; };
+  const wh = pick(/(?:VIEW|EDITOR)[^0-9]*?(\d{2,5})\s*[×xX*]\s*(\d{2,5})/i) || pick(/(\d{2,5})\s*[×xX*]\s*(\d{2,5})/);
+  if(!wh || wh[0] < 50 || wh[1] < 50){ note("No size found – expected something like 1143 × 626."); return; }
+  [S.width, S.height] = wh;
+  const fm = t.match(/FONT\s*SCALE[^0-9]*(\d{2,3})\s*%/i);
+  let msg = "Canvas set to " + wh[0] + " × " + wh[1] + ".";
+  if(fm && Math.abs(+fm[1]-100) > 1){
+    const f = (+fm[1]/100).toFixed(2).replace(/0$/,"");
+    const line = "Measured font scale " + fm[1] + " %: the device enlarges text by " + f + "× – divide font sizes by " + f + " in the YAML.";
+    if(!String(S.notes||"").includes("Measured font scale")) S.notes = (S.notes ? S.notes + "\n" : "") + line;
+    msg += " Font scale " + fm[1] + " % added to the notes.";
+  }
+  drawAll(); commit(); note(msg);
+}
 function dup(){ const e=cur(); if(!e) return; const c={...JSON.parse(JSON.stringify(e)),id:nid++,x:e.x+10,y:e.y+10}; S.elements.push(c); sel=c.id; }
 function del(){ S.elements = S.elements.filter(x=>x.id!==sel); sel=null; }
 
@@ -634,7 +655,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.4",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.5",
     view:S.view, width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -707,7 +728,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.4, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)} – LCARdS Mockup Editor v2.5, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>

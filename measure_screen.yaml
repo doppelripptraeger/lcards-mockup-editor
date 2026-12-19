@@ -1,4 +1,4 @@
-# measure_screen – measurement view v1.0 (path measure-screen-v10)
+# measure_screen – measurement view v1.1 (path measure-screen-v11)
 # Part of the LCARdS Mockup Editor (MIT). Based on lcars_h_Bildschirmmessung v1.2.
 #
 # PURPOSE: measure the target device BEFORE you sketch or build a view. Window size, pixel ratio,
@@ -20,6 +20,10 @@
 #   IMPORTANT: if the real view has a "theme:" line (for example theme: LCARS TNG), set the SAME line
 #   below. The theme sets --header-height and with it the top edge of the view (40 px with an
 #   HA-LCARS theme, 56 px without). Without the same line you measure a different top edge.
+#
+# TOP BLOCK (v1.1): the numbers for the LCARdS Mockup Editor, large: width × height of the view, and
+#   below it the font scale and the top edge. Font scale above 100 % is shown in the accent colour.
+#   Type them into the editor (View > Width / Height) or paste the block into "Paste measurement".
 #
 # WHAT THE LINES SHOW (top to bottom)
 #   WINDOW            innerWidth × innerHeight of the browser window in CSS px
@@ -57,16 +61,17 @@
 #   Read-only: the view changes and switches nothing.
 # For LCARdS 2026.11.0 or newer, no custom:button-card, no helpers needed.
 type: custom:lcards-layout-view
-path: measure-screen-v10
+path: measure-screen-v11
 title: Measure
 icon: mdi:aspect-ratio
 subview: false
 # theme: LCARS TNG   <- uncomment only if the real view has the same line (see IMPORTANT above)
 layout:
   grid-template-columns: 30px 160px 1fr 14px
-  grid-template-rows: 20px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 25px 1fr 14px
+  grid-template-rows: 20px 60px 24px 24px 24px 24px 24px 24px 24px 24px 24px 24px 24px 24px 24px 24px 24px 1fr 14px
   grid-template-areas: |
     ". . . ."
+    ". hero hero r"
     ". a1 b1 r"
     ". a2 b2 r"
     ". a3 b3 r"
@@ -94,10 +99,11 @@ layout:
   mediaquery:
     "(max-width: 600px)":
       grid-template-columns: 30px 1fr 14px
-      grid-template-rows: 20px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 1fr 14px
+      grid-template-rows: 20px 84px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 16px 22px 1fr 14px
       grid-gap: 0px
       grid-template-areas: |
         ". . ."
+        ". hero r"
         ". a1 r"
         ". b1 r"
         ". a2 r"
@@ -1007,6 +1013,92 @@ cards:
           background: var(--lcars-ui-primary, var(--lcards-orange))
     tap_action:
       action: none
+  # ── v1.1: top block with the numbers for the LCARdS Mockup Editor ──
+  - type: custom:lcards-button
+    view_layout:
+      grid-area: hero
+      overflow: hidden
+    preset: text-only
+    show_icon: false
+    icon_area: none
+    interactive: false
+    style:
+      card:
+        color:
+          background: transparent
+    text:
+      caption:
+        content: FOR THE EDITOR (WIDTH × HEIGHT)
+        show: true
+        position: top-left
+        font_size: 13
+        color: var(--lcars-ui-tertiary, var(--lcards-blue-light))
+        padding:
+          left: 4
+      size:
+        content: |-
+          [[[
+            const st = [document.body];
+            let v = null, first = null;
+            while (st.length) {
+              const n = st.pop();
+              if (n.tagName === 'LCARDS-LAYOUT-VIEW') { if (n.offsetParent !== null) { v = n; break; } if (!first) first = n; }
+              if (n.shadowRoot) st.push(n.shadowRoot);
+              if (n.children) for (const c of n.children) st.push(c);
+            }
+            v = v || first;
+            if (!v) return 'VIEW NOT FOUND';
+            const r = v.getBoundingClientRect();
+            if (!r.width) return 'WAIT 1 MIN';
+            return Math.round(r.width) + ' × ' + Math.round(r.height);
+          ]]]
+        show: true
+        position: bottom-left
+        font_size: 36
+        color: var(--lcars-ui-primary, var(--lcards-orange))
+        padding:
+          left: 4
+          bottom: 2
+      detail:
+        content: |-
+          [[[
+            const p = document.createElement('div');
+            p.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;display:inline-block;font-size:100px;line-height:1;font-family:sans-serif';
+            p.textContent = 'Hg';
+            document.body.appendChild(p);
+            const s = Math.round(p.getBoundingClientRect().height);
+            document.body.removeChild(p);
+            const st = [document.body];
+            let v = null;
+            while (st.length) {
+              const n = st.pop();
+              if (n.tagName === 'LCARDS-LAYOUT-VIEW' && n.offsetParent !== null) { v = n; break; }
+              if (n.shadowRoot) st.push(n.shadowRoot);
+              if (n.children) for (const c of n.children) st.push(c);
+            }
+            const top = v ? Math.round(v.getBoundingClientRect().top) : '?';
+            return 'FONT SCALE ' + s + ' %  ·  TOP ' + top;
+          ]]]
+        show: true
+        position: bottom-right
+        font_size: 18
+        color: |-
+          [[[
+            const p = document.createElement('div');
+            p.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;display:inline-block;font-size:100px;line-height:1;font-family:sans-serif';
+            p.textContent = 'Hg';
+            document.body.appendChild(p);
+            const s = Math.round(p.getBoundingClientRect().height);
+            document.body.removeChild(p);
+            return Math.abs(s - 100) <= 1 ? 'var(--lcars-ui-secondary, var(--lcards-blue-light))' : 'var(--lcars-ui-tertiary, var(--lcards-orange))';
+          ]]]
+        padding:
+          right: 6
+          bottom: 4
+    tap_action:
+      action: none
+    triggers_update:
+      - sensor.time
   # ── Measurement lines: label left, measured value right ──
   - type: custom:lcards-button
     view_layout:
