@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.37 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.38 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -35,13 +35,13 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.37</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.38</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
   <select id="snap" aria-label="Grid"><option value="1">Grid 1 px</option><option value="2">Grid 2 px</option><option value="5">Grid 5 px</option><option value="10">Grid 10 px</option></select>
   <select id="gap" aria-label="Gap"><option value="0">Gap off</option><option value="4">Gap 4 px</option><option value="6" selected>Gap 6 px</option><option value="8">Gap 8 px</option><option value="10">Gap 10 px</option></select>
-  <label style="display:flex;gap:6px;align-items:center;font-size:15px"><input type="checkbox" id="outl" checked style="width:auto">Outlines</label>
+  <label style="display:flex;gap:6px;align-items:center;font-size:15px"><input type="checkbox" id="outl" checked style="width:auto" title="Dashed frame round text, value and table, so you see their box">Outlines</label>
   <span class="sp"></span>
   <span style="display:flex;gap:4px;align-items:center"><button class="g" id="thPrev" title="Previous theme" aria-label="Previous theme">◀</button><select id="theme" aria-label="Preview theme"></select><button class="g" id="thNext" title="Next theme" aria-label="Next theme">▶</button><button class="g" id="cmp">Compare</button></span>
   <button class="g" id="bgbtn" title="Choose a file, paste an image with Ctrl+V or drop one on the canvas">Background / trace image</button>
@@ -649,7 +649,7 @@ function iconSvg(name, cx, cy, sz, fill){
 }
 function shape(e){
   const {x,y,w,h} = e, c = col(e.role), O = $("outl").checked && !exporting;
-  const ol = O ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#ffffff22" stroke-dasharray="3 3"/>` : "";
+  const ol = O ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#9b9aae" stroke-opacity=".7" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : "";
   switch(e.type){
   case "elbow":{
     const bw=Math.min(e.bw,w), t=e.elbow_type||"header-left";
@@ -1394,7 +1394,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.37",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.38",
     view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1532,7 +1532,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.37, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.38, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
