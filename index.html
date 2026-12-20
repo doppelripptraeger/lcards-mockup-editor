@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.36 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.37 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -35,7 +35,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.36</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.37</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -184,7 +184,7 @@ footer b{color:var(--ink);font-weight:400}
     <button class="lb" id="dlgok" style="--s:var(--acc)"><span class="m"></span><span class="s"></span></button>
     <button class="lb" id="dlgdl" style="--s:#4a5266" title="Save as a .svg file" hidden><span class="m">Save</span><span class="s"></span></button>
     <button class="lb" id="dlgopen" style="--s:#4a5266" title="Open a saved plan file" hidden><span class="m">Open</span><span class="s"></span></button>
-    <button class="lb" id="dlgno" style="--s:#4a5266"><span class="m">Quit</span><span class="s"></span></button>
+    <button class="lb" id="dlgno" style="--s:#4a5266" title="Close (Esc)"><span class="m">Quit</span><span class="s"></span></button>
   </div>
   <div class="ft"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
   <div class="ct">
@@ -1394,7 +1394,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.36",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.37",
     view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1454,6 +1454,8 @@ function dialog(mode){
 $("exp").onclick = () => dialog("exp");
 $("load").onclick = () => dialog("imp");
 $("dlgno").onclick = () => { $("dlg").classList.remove("on"); afterVersion = null; };
+// Esc = Quit in every dialog
+document.addEventListener("keydown", ev => { if(ev.key==="Escape" && $("dlg").classList.contains("on")){ ev.preventDefault(); ev.stopPropagation(); $("dlgno").click(); } }, true);
 $("dlgin").addEventListener("keydown", ev => { if(ev.key==="Enter") $("dlgok").click(); });
 $("dlgin").addEventListener("input", showFileName);
 $("dlgup").onclick = () => { $("dlgin").value = bumpVersion($("dlgin").value.trim()); showFileName(); $("dlgin").focus(); };
@@ -1530,7 +1532,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.36, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.37, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
