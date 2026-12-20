@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.34 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.35 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -27,15 +27,15 @@ label{display:block;font-size:13px;color:var(--mut);text-transform:uppercase}
 
 <style>
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:var(--pan);border-bottom:1px solid var(--line)}
-.logo{display:flex;align-items:stretch;gap:4px;margin-right:8px}
-.logo i{display:block;width:36px;border-radius:18px 0 0 18px;background:var(--acc)}
-.logo b{font-size:24px;font-weight:700;letter-spacing:.04em;padding:0 6px}
-.logo small{font-size:13px;color:var(--mut);align-self:center}
+.logo{display:flex;align-items:center;gap:8px;margin-right:8px;height:32px}
+.logo i{display:block;width:36px;height:32px;border-radius:16px 0 0 16px;background:var(--acc)}
+.logo b{font-size:24px;font-weight:700;letter-spacing:.04em;line-height:32px;height:32px;padding:0 2px}
+.logo small{font-size:13px;line-height:1;color:var(--mut);align-self:flex-end;margin-bottom:3px}
 header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.34</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.35</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -127,10 +127,40 @@ footer b{color:var(--ink);font-weight:400}
 #cmpgrid svg{width:100%;height:auto;display:block;background:#000}
 #dlg{position:fixed;inset:0;background:#000c;display:none;place-items:center;z-index:9;padding:16px}
 #dlg.on{display:grid}
-#dlg>div{background:var(--pan);border:1px solid var(--line);border-left:24px solid var(--acc);border-radius:24px 8px 8px 24px;padding:16px;width:min(760px,100%)}
-#dlg h2{margin:0 0 8px;font-size:22px;text-transform:uppercase;color:var(--acc)}
-#dlg textarea{min-height:46vh;font:13px/1.4 ui-monospace,Consolas,monospace}
-#dlg p{margin:6px 0;font-size:15px;color:var(--mut)}
+/* Dialog as an LCARS frame in the editor's colours: outer orange, inner lilac */
+#dlg .lc{--tb:69px;--o:var(--acc);--i:var(--b2);position:relative;width:min(900px,100%);height:min(640px,100%);background:#000;display:flex;flex-direction:column}
+#dlg .lc.small{height:min(440px,100%)}
+#dlg .lc i{position:absolute;display:block}
+#dlg .hd{position:relative;flex:1 1 auto;min-height:calc(var(--tb) + 40px)}
+#dlg .hd .a{left:0;top:0;right:77px;bottom:0;background:var(--o);border-top-left-radius:36px}
+#dlg .hd .b{left:102px;top:var(--tb);right:77px;bottom:0;background:#000;border-top-left-radius:22px}
+#dlg .hd .c{left:106px;top:calc(var(--tb) + 4px);right:77px;bottom:0;background:var(--i);border-top-left-radius:18px}
+#dlg .hd .d{left:136px;top:calc(var(--tb) + 14px);right:77px;bottom:0;background:#000;border-top-left-radius:8px}
+#dlg .hd .e{right:28px;width:43px;top:0;height:var(--tb);background:var(--sel)}
+#dlg .hd .f{right:28px;width:43px;top:calc(var(--tb) + 4px);height:10px;background:var(--i)}
+#dlg .hd .k{position:absolute;right:0;top:0;width:22px;height:calc(var(--tb) + 14px);display:flex;flex-direction:column;gap:8px}
+#dlg .hd .k i{position:static;flex:1;background:#93E1FF;animation:flk 1s linear infinite}
+#dlg .hd .k i:nth-child(2){animation-duration:1.3s;animation-delay:-.4s}
+#dlg .hd .k i:nth-child(3){animation-duration:.9s;animation-delay:-.7s}
+@keyframes flk{0%{opacity:1}12%{opacity:.45}25%{opacity:.9}38%{opacity:.3}50%{opacity:1}63%{opacity:.6}76%{opacity:.35}88%{opacity:.85}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#dlg .hd .k i{animation:none}}
+#dlg .hd .t{position:absolute;left:110px;right:85px;top:0;min-height:69px;padding:6px 0 8px;box-sizing:border-box;color:#000}
+#dlg h2{margin:0;font-size:26px;line-height:1.15;text-transform:uppercase;color:#000}
+#dlg .hd p{margin:2px 0 0;font-size:15px;line-height:1.3;color:#000c}
+#dlg .bt{flex:none;display:flex;flex-direction:column;gap:5px;padding:5px 0}
+#dlg .lb{display:grid;grid-template-columns:102px 28px;column-gap:4px;width:134px;height:55px;padding:0;border:0;border-radius:0;background:none;min-height:0;cursor:pointer}
+#dlg .lb[hidden]{display:none}
+#dlg .lb .m{display:flex;align-items:center;padding:0 10px 0 14px;background:var(--i);color:#000;font-size:24px;text-transform:uppercase;text-align:left;line-height:1}
+#dlg .lb .s{background:var(--s)}
+#dlg .lb:hover .m{background:#e2c4f0}#dlg .lb:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+#dlg .ft{position:relative;flex:none;height:76px}
+#dlg .ft .a{inset:0;background:var(--o);border-bottom-left-radius:45px}
+#dlg .ft .b{left:102px;bottom:20px;right:0;top:0;background:#000;border-bottom-left-radius:22px}
+#dlg .ft .c{left:106px;bottom:24px;right:0;top:0;background:var(--i);border-bottom-left-radius:18px}
+#dlg .ft .d{left:134px;bottom:40px;right:0;top:0;background:#000;border-bottom-left-radius:2px}
+#dlg .ct{position:absolute;left:144px;right:0;top:calc(var(--tb) + 22px);bottom:46px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+#dlg textarea{flex:1;min-height:0;font:13px/1.4 ui-monospace,Consolas,monospace}
+@media (max-width:560px){#dlg .hd .t{right:10px}#dlg .hd .e,#dlg .hd .f,#dlg .hd .k{display:none}#dlg .hd .a,#dlg .hd .b,#dlg .hd .c,#dlg .hd .d{right:0}}
 </style>
 <footer>
   <span>Pointer <b id="pos">–</b></span>
@@ -144,13 +174,25 @@ footer b{color:var(--ink);font-weight:400}
   <p>Your sketch in every HA-LCARS theme. Click one to use it as the preview theme.</p>
   <div id="cmpgrid"></div>
 </div></div>
-<div id="dlg" role="dialog" aria-modal="true"><div>
-  <h2 id="dlgt"></h2><p id="dlgp"></p>
-  <div id="dlgver" hidden style="margin:6px 0 10px"><div style="display:flex;gap:6px"><input id="dlgin" type="text" style="font-size:22px"><button class="g" id="dlgup" style="flex:none" title="Raise the version by 0.1">+0.1</button></div>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="lc">
+  <!-- LCARS frame after Helge's plan: segmented header-left elbow with the title in its top bar, a double bar and three
+       flickering blocks at the top right, the buttons as double bars down the left, a segmented footer-left elbow -->
+  <div class="hd"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i><i class="f"></i>
+    <span class="k"><i></i><i></i><i></i></span>
+    <div class="t" id="dlghead"><h2 id="dlgt"></h2><p id="dlgp"></p></div></div>
+  <div class="bt">
+    <button class="lb" id="dlgok" style="--s:var(--acc)"><span class="m"></span><span class="s"></span></button>
+    <button class="lb" id="dlgdl" style="--s:var(--sel)" title="Save as a .svg file" hidden><span class="m">Save</span><span class="s"></span></button>
+    <button class="lb" id="dlgopen" style="--s:var(--sel)" title="Open a saved plan file" hidden><span class="m">Open</span><span class="s"></span></button>
+    <button class="lb" id="dlgno" style="--s:var(--mut)"><span class="m">Quit</span><span class="s"></span></button>
+  </div>
+  <div class="ft"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
+  <div class="ct">
+  <div id="dlgver" hidden><div style="display:flex;gap:6px"><input id="dlgin" type="text" style="font-size:22px"><button class="g" id="dlgup" style="flex:none" title="Raise the version by 0.1">+0.1</button></div>
     <div style="margin-top:10px;font-size:13px;color:#93E1FF">FILE NAME</div><div id="dlgfn" style="font-size:22px;color:#93E1FF;word-break:break-all"></div></div>
   <textarea id="dlgx" spellcheck="false"></textarea>
   <input type="file" id="dlgfile" accept=".txt,.json,text/plain,application/json" hidden>
-  <div class="row"><button id="dlgok"></button><button class="b" id="dlgdl" hidden>Download .svg</button><button class="g" id="dlgopen" hidden>Open file …</button><button class="g" id="dlgno">Close</button></div>
+  </div>
 </div></div>
 
 <script>
@@ -1352,7 +1394,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.34",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.35",
     view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1383,25 +1425,29 @@ function plan(){
   ].join("\n");
 }
 let dlgMode = null;
+const btnLabel = (id, t) => { $(id).querySelector(".m").textContent = t; };
+// The orange top bar grows with the title and text in it
+try{ new ResizeObserver(() => { document.querySelector("#dlg .lc").style.setProperty("--tb", Math.max(69, Math.ceil($("dlghead").offsetHeight)) + "px"); }).observe($("dlghead")); }catch(e){}
 function dialog(mode){
   dlgMode = mode; $("dlg").classList.add("on");
+  document.querySelector("#dlg .lc").classList.toggle("small", mode==="ver");
   $("dlgdl").hidden = mode!=="svg"; $("dlgopen").hidden = mode!=="imp";
   $("dlgver").hidden = mode!=="ver"; $("dlgx").hidden = mode==="ver";
   if(mode==="ver"){
     $("dlgt").textContent = saveKind==="svg" ? "Save SVG" : "Save plan";
     $("dlgp").textContent="Check the version before saving. It goes into the file name and into the plan.";
-    $("dlgin").value = S.version || "1.0"; $("dlgok").textContent="Save"; showFileName();
+    $("dlgin").value = S.version || "1.0"; btnLabel("dlgok","Save"); showFileName();
     setTimeout(()=>{ $("dlgin").focus(); $("dlgin").select(); },0); return;
   }
   if(mode==="svg"){
     $("dlgt").textContent="Export SVG"; $("dlgp").textContent="The sketch as a picture in the current preview theme, without outlines and trace image. Copy it and save it as a .svg file, or download it where this page allows downloads. Text uses the Antonio font where it is installed." + fontSvgNote();
-    $("dlgx").value=exportSvg(); $("dlgx").readOnly=true; $("dlgok").textContent="Copy SVG";
+    $("dlgx").value=exportSvg(); $("dlgx").readOnly=true; btnLabel("dlgok","Copy");
   } else if(mode==="exp"){
-    $("dlgt").textContent="Layout plan"; $("dlgp").textContent="Copy it and paste it into your chat with the AI. It holds every size and role; the trace image is not included.";
-    $("dlgx").value=plan(); $("dlgx").readOnly=true; $("dlgok").textContent="Copy to clipboard";
+    $("dlgt").textContent="Copy the layout plan"; $("dlgp").textContent="Copy it and paste it into your chat with the AI. It holds every size and role; the trace image is not included.";
+    $("dlgx").value=plan(); $("dlgx").readOnly=true; btnLabel("dlgok","Copy");
   } else {
-    $("dlgt").textContent="Load plan"; $("dlgp").textContent="Paste a layout plan here (also one the AI sent you), or open a saved plan file. It replaces the current sketch; Undo brings it back.";
-    $("dlgx").value=""; $("dlgx").readOnly=false; $("dlgok").textContent="Load";
+    $("dlgt").textContent="Load plan or get one from disk"; $("dlgp").textContent="Paste a layout plan here (also one the AI sent you), or open a saved plan file. It replaces the current sketch; Undo brings it back.";
+    $("dlgx").value=""; $("dlgx").readOnly=false; btnLabel("dlgok","Load");
   }
   setTimeout(()=>$("dlgx").focus(),0);
 }
@@ -1484,7 +1530,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.34, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.35, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
