@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- LCARdS Mockup Editor v2.35 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
+<!-- LCARdS Mockup Editor v2.36 – 2026-12-20 – sketch tool for LCARdS views; output: a layout plan for an AI assistant (MIT licence) -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -35,7 +35,7 @@ header .sp{flex:1}
 header select{width:auto}
 </style>
 <header>
-  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.35</small></div>
+  <div class="logo"><i></i><b>LCARDS MOCKUP EDITOR</b><small>v2.36</small></div>
   <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button class="g" id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
   <select id="zoom" aria-label="Zoom" title="Ctrl + mouse wheel over the canvas zooms; middle button or Space + drag moves the view; Shift+1 fit, Shift+0 100 %, + / − zoom"><option value="fit">Fit</option><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>
@@ -127,8 +127,8 @@ footer b{color:var(--ink);font-weight:400}
 #cmpgrid svg{width:100%;height:auto;display:block;background:#000}
 #dlg{position:fixed;inset:0;background:#000c;display:none;place-items:center;z-index:9;padding:16px}
 #dlg.on{display:grid}
-/* Dialog as an LCARS frame in the editor's colours: outer orange, inner lilac */
-#dlg .lc{--tb:69px;--o:var(--acc);--i:var(--b2);position:relative;width:min(900px,100%);height:min(640px,100%);background:#000;display:flex;flex-direction:column}
+/* Dialog as an LCARS frame in the editor's calm colours: outer orange, inner and buttons grey */
+#dlg .lc{--tb:69px;--o:var(--acc);--i:#2b3040;position:relative;width:min(900px,100%);height:min(640px,100%);background:#000;display:flex;flex-direction:column}
 #dlg .lc.small{height:min(440px,100%)}
 #dlg .lc i{position:absolute;display:block}
 #dlg .hd{position:relative;flex:1 1 auto;min-height:calc(var(--tb) + 40px)}
@@ -136,7 +136,7 @@ footer b{color:var(--ink);font-weight:400}
 #dlg .hd .b{left:102px;top:var(--tb);right:77px;bottom:0;background:#000;border-top-left-radius:22px}
 #dlg .hd .c{left:106px;top:calc(var(--tb) + 4px);right:77px;bottom:0;background:var(--i);border-top-left-radius:18px}
 #dlg .hd .d{left:136px;top:calc(var(--tb) + 14px);right:77px;bottom:0;background:#000;border-top-left-radius:8px}
-#dlg .hd .e{right:28px;width:43px;top:0;height:var(--tb);background:var(--sel)}
+#dlg .hd .e{right:28px;width:43px;top:0;height:var(--tb);background:#2b3040}
 #dlg .hd .f{right:28px;width:43px;top:calc(var(--tb) + 4px);height:10px;background:var(--i)}
 #dlg .hd .k{position:absolute;right:0;top:0;width:22px;height:calc(var(--tb) + 14px);display:flex;flex-direction:column;gap:8px}
 #dlg .hd .k i{position:static;flex:1;background:#93E1FF;animation:flk 1s linear infinite}
@@ -150,9 +150,9 @@ footer b{color:var(--ink);font-weight:400}
 #dlg .bt{flex:none;display:flex;flex-direction:column;gap:5px;padding:5px 0}
 #dlg .lb{display:grid;grid-template-columns:102px 28px;column-gap:4px;width:134px;height:55px;padding:0;border:0;border-radius:0;background:none;min-height:0;cursor:pointer}
 #dlg .lb[hidden]{display:none}
-#dlg .lb .m{display:flex;align-items:center;padding:0 10px 0 14px;background:var(--i);color:#000;font-size:24px;text-transform:uppercase;text-align:left;line-height:1}
+#dlg .lb .m{display:flex;align-items:center;padding:0 10px 0 14px;background:var(--i);color:var(--ink);font-size:24px;text-transform:uppercase;text-align:left;line-height:1}
 #dlg .lb .s{background:var(--s)}
-#dlg .lb:hover .m{background:#e2c4f0}#dlg .lb:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+#dlg .lb:hover .m{background:#3a4152}#dlg .lb:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 #dlg .ft{position:relative;flex:none;height:76px}
 #dlg .ft .a{inset:0;background:var(--o);border-bottom-left-radius:45px}
 #dlg .ft .b{left:102px;bottom:20px;right:0;top:0;background:#000;border-bottom-left-radius:22px}
@@ -182,9 +182,9 @@ footer b{color:var(--ink);font-weight:400}
     <div class="t" id="dlghead"><h2 id="dlgt"></h2><p id="dlgp"></p></div></div>
   <div class="bt">
     <button class="lb" id="dlgok" style="--s:var(--acc)"><span class="m"></span><span class="s"></span></button>
-    <button class="lb" id="dlgdl" style="--s:var(--sel)" title="Save as a .svg file" hidden><span class="m">Save</span><span class="s"></span></button>
-    <button class="lb" id="dlgopen" style="--s:var(--sel)" title="Open a saved plan file" hidden><span class="m">Open</span><span class="s"></span></button>
-    <button class="lb" id="dlgno" style="--s:var(--mut)"><span class="m">Quit</span><span class="s"></span></button>
+    <button class="lb" id="dlgdl" style="--s:#4a5266" title="Save as a .svg file" hidden><span class="m">Save</span><span class="s"></span></button>
+    <button class="lb" id="dlgopen" style="--s:#4a5266" title="Open a saved plan file" hidden><span class="m">Open</span><span class="s"></span></button>
+    <button class="lb" id="dlgno" style="--s:#4a5266"><span class="m">Quit</span><span class="s"></span></button>
   </div>
   <div class="ft"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
   <div class="ct">
@@ -1394,7 +1394,7 @@ function plan(){
     for(const [k] of COMMON_TAIL) if(e[k]) o[k] = e[k];
     return o;
   };
-  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.35",
+  const obj = {format:"lcards-mockup", format_version:2, tool:"LCARdS Mockup Editor v2.36",
     view:S.view, version:S.version||"", width:S.width, height:S.height, preview_theme:S.theme, notes:S.notes||"",
     elements:S.elements.map(keep)};
   return [
@@ -1530,7 +1530,7 @@ function exportSvg(){
   try{
     const body = S.elements.map(shape).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
-<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.35, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
+<!-- ${esc(S.view)}${S.version ? " v"+esc(S.version) : ""} – LCARdS Mockup Editor v2.36, theme ${esc(S.theme)}, ${S.width} × ${S.height} CSS px -->
 <svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}" viewBox="0 0 ${S.width} ${S.height}">
 <title>${esc(S.view)}</title>
 <style>text{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:600}</style>
